@@ -220,7 +220,7 @@ Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 | Google client and redirect address accepted by Google                       | verified live                                           |
 | Google Calendar booking with a Meet link                                    | **not yet verified live** (tested against fakes)        |
 | Gemini drafted replies from made-up messages, free tier                     | verified live, usually about 1 s, some calls slower     |
-| Gemini drafts on a real incoming message                                    | **awaiting confirmation**                               |
+| Gemini drafts on a real incoming message, shown on the simulator            | verified live                                           |
 | Physical G2 and R1 hardware                                                 | **not tested** (simulator only)                         |
 
 One live send is not a sample: no latency or reply-acceptance figures are claimed yet.
