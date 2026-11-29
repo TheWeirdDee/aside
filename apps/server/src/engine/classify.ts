@@ -9,7 +9,8 @@ import type { LlmPort } from '../llm/port.ts';
 import { fromLocal, toLocal } from './time.ts';
 import { acceptSuggestions, MAX_SUGGESTION_LENGTH } from './validate.ts';
 
-export const CLASSIFY_TIMEOUT = 2_300;
+/** Free-tier answers usually take about a second; the first after a pause can take far longer. */
+export const CLASSIFY_TIMEOUT = 4_300;
 const MAX_INPUT = 2_000;
 
 const WEEKDAY_NAMES = [

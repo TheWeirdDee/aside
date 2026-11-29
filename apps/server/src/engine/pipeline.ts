@@ -11,7 +11,8 @@ import { classifyHeuristically } from './heuristics.ts';
 import { planReplies } from './plan.ts';
 import { finalPriority } from './triage.ts';
 
-export const ENGINE_DEADLINE = 2_500;
+/** The message is already on the glasses; replies appear by now at the latest. */
+export const ENGINE_DEADLINE = 4_500;
 export const CALENDAR_TIMEOUT = 2_000;
 
 function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
