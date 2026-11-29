@@ -165,7 +165,7 @@ async function run(): Promise<void> {
   );
 }
 
-const stack = await startStack({ autoplay: false, simulator: true });
+const stack = await startStack({ mode: 'replay', autoplay: false, simulator: true });
 let failed = false;
 try {
   await run();

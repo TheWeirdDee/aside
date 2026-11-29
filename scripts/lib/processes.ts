@@ -1,4 +1,4 @@
-/** Starts the replay server, the plugin dev server and the simulator together. */
+/** Starts the server, the plugin dev server and the simulator together. */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -60,6 +60,8 @@ export async function waitFor(url: string, timeoutMs = 30_000): Promise<void> {
 }
 
 export async function startStack(options: {
+  /** "live" uses the real services configured in .env. */
+  mode: 'live' | 'replay';
   autoplay: boolean;
   simulator: boolean;
 }): Promise<{ stop(): void; children: ChildProcess[] }> {
@@ -85,13 +87,16 @@ export async function startStack(options: {
     });
   }
 
-  children.push(
-    start('server', [join('apps', 'server', 'src', 'index.ts')], {
-      ASIDE_REPLAY: '1',
-      PORT: String(PORTS.server),
-      REPLAY_AUTOPLAY: options.autoplay ? '1' : '0',
-    }),
-  );
+  const entry = join('apps', 'server', 'src', 'index.ts');
+  const server =
+    options.mode === 'live'
+      ? start('server', ['--env-file=.env', entry], { ASIDE_REPLAY: '0' })
+      : start('server', [entry], {
+          ASIDE_REPLAY: '1',
+          PORT: String(PORTS.server),
+          REPLAY_AUTOPLAY: options.autoplay ? '1' : '0',
+        });
+  children.push(server);
   await waitFor(`http://localhost:${PORTS.server}/healthz`);
 
   children.push(
@@ -99,7 +104,7 @@ export async function startStack(options: {
       'glass',
       [packageFile('vite', 'bin/vite.js'), '--port', String(PORTS.glass), '--strictPort'],
       {
-        VITE_ASIDE_MODE: 'replay',
+        VITE_ASIDE_MODE: options.mode,
         VITE_ASIDE_ORIGIN: `http://localhost:${PORTS.server}`,
       },
       join(ROOT, 'apps', 'glass'),

@@ -18,6 +18,7 @@
     "start": "node --env-file-if-exists=.env apps/server/src/index.ts",
     "sim": "evenhub-simulator http://localhost:5173 --automation-port 9898",
     "demo:replay": "node scripts/demo-replay.ts",
+    "demo:live": "node scripts/demo-live.ts",
     "e2e": "node scripts/sim-e2e.ts",
     "build": "npm run build -w @aside/glass",
     "pack:ehpk": "node scripts/pack.ts",

@@ -5,7 +5,7 @@
 import { PORTS, startStack } from './lib/processes.ts';
 
 const simulator = !process.argv.includes('--no-sim');
-await startStack({ autoplay: true, simulator });
+await startStack({ mode: 'replay', autoplay: true, simulator });
 console.log(
   [
     '',
