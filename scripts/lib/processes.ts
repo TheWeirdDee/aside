@@ -64,14 +64,18 @@ export async function startStack(options: {
   mode: 'live' | 'replay';
   autoplay: boolean;
   simulator: boolean;
+  /** Use a deployed server instead of starting one here. */
+  origin?: string;
 }): Promise<{ stop(): void; children: ChildProcess[] }> {
   const children: ChildProcess[] = [];
   const stop = (): void => {
     for (const child of children) stopTree(child);
   };
   // A leftover process would silently answer in place of the new one.
+  const local = options.origin === undefined;
+  const origin = options.origin ?? `http://localhost:${PORTS.server}`;
   const urls = [
-    `http://localhost:${PORTS.server}/healthz`,
+    ...(local ? [`${origin}/healthz`] : []),
     `http://localhost:${PORTS.glass}/`,
     ...(options.simulator ? [`http://127.0.0.1:${PORTS.automation}/api/ping`] : []),
   ];
@@ -87,17 +91,19 @@ export async function startStack(options: {
     });
   }
 
-  const entry = join('apps', 'server', 'src', 'index.ts');
-  const server =
-    options.mode === 'live'
-      ? start('server', ['--env-file=.env', entry], { ASIDE_REPLAY: '0' })
-      : start('server', [entry], {
-          ASIDE_REPLAY: '1',
-          PORT: String(PORTS.server),
-          REPLAY_AUTOPLAY: options.autoplay ? '1' : '0',
-        });
-  children.push(server);
-  await waitFor(`http://localhost:${PORTS.server}/healthz`);
+  if (local) {
+    const entry = join('apps', 'server', 'src', 'index.ts');
+    const server =
+      options.mode === 'live'
+        ? start('server', ['--env-file=.env', entry], { ASIDE_REPLAY: '0' })
+        : start('server', [entry], {
+            ASIDE_REPLAY: '1',
+            PORT: String(PORTS.server),
+            REPLAY_AUTOPLAY: options.autoplay ? '1' : '0',
+          });
+    children.push(server);
+  }
+  await waitFor(`${origin}/healthz`);
 
   children.push(
     start(
@@ -105,7 +111,7 @@ export async function startStack(options: {
       [packageFile('vite', 'bin/vite.js'), '--port', String(PORTS.glass), '--strictPort'],
       {
         VITE_ASIDE_MODE: options.mode,
-        VITE_ASIDE_ORIGIN: `http://localhost:${PORTS.server}`,
+        VITE_ASIDE_ORIGIN: origin,
       },
       join(ROOT, 'apps', 'glass'),
     ),

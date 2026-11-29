@@ -9,6 +9,8 @@ into a reminder.
 
 _Official Even Hub simulator in replay mode: sample messages, sample calendar, nothing sent._
 
+Server: <https://aside-production-f9f24ed3.up.railway.app> ([health](https://aside-production-f9f24ed3.up.railway.app/healthz))
+
 Heads Up hackathon (Even Realities × TVM Ventures × Daos Hub) · Messaging & News, and AI
 Assistants & Work.
 
@@ -121,6 +123,21 @@ node --env-file=.env scripts/webhook.ts set
 curl https://your.host/healthz
 ```
 
+### On Railway
+
+1. Create a service from this repository. Railway builds it and runs `npm start`.
+2. Attach a volume at `/data` and generate a domain on port `8787`.
+3. Set `NODE_ENV=production`, `NPM_CONFIG_INCLUDE=dev`, `HOST=0.0.0.0`, `PORT=8787`,
+   `ASIDE_ORIGIN=https://<domain>`, `DATABASE_PATH=/data/aside.db`, `TG_UPDATE_MODE=webhook`, and
+   the secrets listed in [.env.example](.env.example).
+4. Redeploy, check `/healthz`, then register the webhook with
+   `railway run -- node scripts/webhook.ts set`.
+
+Run one replica: the database and rate limits live in the process.
+
+To drive the simulator against a deployed server:
+`npm run demo:live -- --origin https://your.host`
+
 ### Package for the glasses
 
 ```bash
@@ -150,6 +167,7 @@ Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 | Simulator end-to-end, replay mode                                        | 21 of 21 checks pass                             |
 | `.ehpk` packaging with Even Hub CLI 0.2.0                                | passes, minimum app version 2.2.10               |
 | `npm audit`                                                              | no known vulnerabilities                         |
+| Hosted server: health, webhook registered, unauthenticated calls refused | verified live                                    |
 | Telegram bot reachable, Business Mode on                                 | verified live (`getMe`)                          |
 | Business connection delivered, with reply, read and delete rights stored | verified live                                    |
 | Real incoming messages from a selected chat drafted into cards           | verified live                                    |
