@@ -31,7 +31,12 @@ export function startPolling(app: AppContext, api: Api): Poller {
     while (!abort.signal.aborted) {
       try {
         const updates = await api.getUpdates(
-          { offset, timeout: POLL_SECONDS, allowed_updates: [...ALLOWED_UPDATES] },
+          {
+            offset,
+            // The first request returns at once, so readiness is known immediately.
+            timeout: healthy ? POLL_SECONDS : 0,
+            allowed_updates: [...ALLOWED_UPDATES],
+          },
           // grammY's signal type predates the DOM AbortSignal; the objects are compatible.
           abort.signal as unknown as Parameters<Api['getUpdates']>[1],
         );
