@@ -386,6 +386,9 @@ describe('voice (FR-VOICE-02..05)', () => {
     expect(inventsNumbers('Can we do 4pm instead?', 'tell her four instead', [])).toBe(false);
     expect(inventsNumbers('Can we do 5pm?', 'tell her four instead', [])).toBe(true);
     expect(plainDraft('Tell him that tomorrow works')).toBe('Tomorrow works.');
+    // As Deepgram returned a spoken "four thirty" in a live check.
+    expect(plainDraft('Tell them 04:30 works better.')).toBe('4:30 works better.');
+    expect(plainDraft('See you at 10:00')).toBe('See you at 10:00.');
     const busy = {
       tz: TZ,
       now: NOW,

@@ -56,13 +56,16 @@ export function inventsNumbers(draft: string, transcript: string, facts: string[
   return digitsIn(draft).some((n) => !allowed.has(n));
 }
 
+/** Speech services write "04:30" for a spoken "four thirty". */
+const tidyClocks = (text: string): string => text.replace(/0(d:[0-5]d)/g, '$1');
+
 /** Without a model, send the user's own words, dropping a leading "tell him". */
 export function plainDraft(transcript: string): string {
   const stripped = transcript.replace(
     /^\s*(please\s+)?(tell|say to|reply to)\s+(him|her|them)\s+(that\s+)?/i,
     '',
   );
-  const text = toGlassesSafe(stripped);
+  const text = tidyClocks(toGlassesSafe(stripped));
   const capital = text.charAt(0).toUpperCase() + text.slice(1);
   return /[.?!]$/.test(capital) ? capital : `${capital}.`;
 }
