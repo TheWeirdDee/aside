@@ -203,29 +203,30 @@ Writes `build/aside-1.0.0.ehpk` with that host as the only network permission.
 
 Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 
-| Check                                                                       | Status                                                    |
-| --------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Unit and integration tests                                                  | 217 of 217 pass                                           |
-| Simulator end-to-end, replay mode                                           | 21 of 21 checks pass                                      |
-| `.ehpk` packaging with Even Hub CLI 0.2.0                                   | passes, minimum app version 2.2.10                        |
-| `npm audit`                                                                 | no known vulnerabilities                                  |
-| Hosted server: health, webhook registered, unauthenticated calls refused    | verified live                                             |
-| Telegram bot reachable, Business Mode on                                    | verified live (`getMe`)                                   |
-| Business connection delivered, with reply, read and delete rights stored    | verified live                                             |
-| Real incoming messages from a selected chat drafted into cards              | verified live                                             |
-| Reply sent from a tap through the Business connection, accepted by Telegram | verified live, 1 send, 157 ms tap to sent on the server   |
-| Promise reminder created in Google Calendar from that tap                   | verified live (result reported by the app)                |
-| Replies shown in the owner's Telegram chat as the owner's own message       | verified live                                             |
-| Reply as seen on the recipient's side                                       | **awaiting confirmation**                                 |
-| Deepgram transcription of a synthetic 2.6 s clip, 3 runs, 0.4 to 1.3 s      | verified live                                             |
-| Google client and redirect address accepted by Google                       | verified live                                             |
-| Meeting booked in Google Calendar and Meet link sent from one tap           | verified live, 1 booking, 1.6 s tap to sent on the server |
-| Next meeting shown on the idle screen                                       | verified live                                             |
-| Gemini drafted replies from made-up messages, free tier                     | verified live, usually about 1 s, some calls slower       |
-| Gemini drafts on a real incoming message, shown on the simulator            | verified live                                             |
-| Physical G2 and R1 hardware                                                 | **not tested** (simulator only)                           |
+| Check                                                                                | Status                                                    |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Unit and integration tests                                                           | 217 of 217 pass                                           |
+| Simulator end-to-end, replay mode                                                    | 21 of 21 checks pass                                      |
+| `.ehpk` packaging with Even Hub CLI 0.2.0                                            | passes, minimum app version 2.2.10                        |
+| `npm audit`                                                                          | no known vulnerabilities                                  |
+| Hosted server: health, webhook registered, unauthenticated calls refused             | verified live                                             |
+| Telegram bot reachable, Business Mode on                                             | verified live (`getMe`)                                   |
+| Business connection delivered, with reply, read and delete rights stored             | verified live                                             |
+| Real incoming messages from a selected chat drafted into cards                       | verified live                                             |
+| Reply sent from a tap through the Business connection, accepted by Telegram          | verified live, 1 send, 157 ms tap to sent on the server   |
+| Promise reminder created in Google Calendar from that tap                            | verified live (result reported by the app)                |
+| Replies shown in the owner's Telegram chat as the owner's own message                | verified live                                             |
+| Reply as seen on the recipient's side                                                | **awaiting confirmation**                                 |
+| Deepgram transcription of a synthetic 2.6 s clip, 3 runs, 0.4 to 1.3 s               | verified live                                             |
+| Google client and redirect address accepted by Google                                | verified live                                             |
+| Meeting booked in Google Calendar and Meet link sent from one tap                    | verified live, 1 booking, 1.6 s tap to sent on the server |
+| Next meeting shown on the idle screen                                                | verified live                                             |
+| Spoken reply: computer microphone, simulator, transcribed, shown, then sent by a tap | verified live, 1 send, 138 ms tap to sent on the server   |
+| Gemini drafted replies from made-up messages, free tier                              | verified live, usually about 1 s, some calls slower       |
+| Gemini drafts on a real incoming message, shown on the simulator                     | verified live                                             |
+| Physical G2 and R1 hardware                                                          | **not tested** (simulator only)                           |
 
-Two live sends are not a sample: no latency or reply-acceptance figures are claimed yet.
+Three live sends are not a sample: no latency or reply-acceptance figures are claimed yet.
 
 ## Privacy and safety
 
