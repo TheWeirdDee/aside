@@ -189,7 +189,7 @@ Writes `build/aside-1.0.0.ehpk` with that host as the only network permission.
 
 | Command                                | What it checks                                                                    |
 | -------------------------------------- | --------------------------------------------------------------------------------- |
-| `npm test`                             | 212 unit and integration tests against fake Telegram, Google, Claude and Deepgram |
+| `npm test`                             | 213 unit and integration tests against fake Telegram, Google, Claude and Deepgram |
 | `npm run e2e`                          | 21 checks on the official simulator with real gestures and screenshots            |
 | `npm run lint` and `npm run typecheck` | ESLint, Prettier, strict TypeScript                                               |
 | `npm run check:secrets`                | credential patterns and local `.env` values in tracked files                      |
@@ -200,24 +200,26 @@ Writes `build/aside-1.0.0.ehpk` with that host as the only network permission.
 
 Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 
-| Check                                                                    | Status                                           |
-| ------------------------------------------------------------------------ | ------------------------------------------------ |
-| Unit and integration tests                                               | 212 of 212 pass                                  |
-| Simulator end-to-end, replay mode                                        | 21 of 21 checks pass                             |
-| `.ehpk` packaging with Even Hub CLI 0.2.0                                | passes, minimum app version 2.2.10               |
-| `npm audit`                                                              | no known vulnerabilities                         |
-| Hosted server: health, webhook registered, unauthenticated calls refused | verified live                                    |
-| Telegram bot reachable, Business Mode on                                 | verified live (`getMe`)                          |
-| Business connection delivered, with reply, read and delete rights stored | verified live                                    |
-| Real incoming messages from a selected chat drafted into cards           | verified live                                    |
-| Reply sent from a tap and received as from the owner                     | **not yet verified live**                        |
-| Deepgram transcription of a synthetic 2.6 s clip, 3 runs, 0.4 to 1.3 s   | verified live                                    |
-| Google client and redirect address accepted by Google                    | verified live                                    |
-| Google Calendar reads, booking and Meet                                  | **not yet verified live** (tested against fakes) |
-| Claude (optional, off)                                                   | **not verified live**                            |
-| Physical G2 and R1 hardware                                              | **not tested** (simulator only)                  |
+| Check                                                                       | Status                                                  |
+| --------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Unit and integration tests                                                  | 213 of 213 pass                                         |
+| Simulator end-to-end, replay mode                                           | 21 of 21 checks pass                                    |
+| `.ehpk` packaging with Even Hub CLI 0.2.0                                   | passes, minimum app version 2.2.10                      |
+| `npm audit`                                                                 | no known vulnerabilities                                |
+| Hosted server: health, webhook registered, unauthenticated calls refused    | verified live                                           |
+| Telegram bot reachable, Business Mode on                                    | verified live (`getMe`)                                 |
+| Business connection delivered, with reply, read and delete rights stored    | verified live                                           |
+| Real incoming messages from a selected chat drafted into cards              | verified live                                           |
+| Reply sent from a tap through the Business connection, accepted by Telegram | verified live, 1 send, 157 ms tap to sent on the server |
+| Promise reminder created in Google Calendar from that tap                   | verified live (result reported by the app)              |
+| Reply seen by the recipient as coming from the owner                        | **awaiting confirmation**                               |
+| Deepgram transcription of a synthetic 2.6 s clip, 3 runs, 0.4 to 1.3 s      | verified live                                           |
+| Google client and redirect address accepted by Google                       | verified live                                           |
+| Google Calendar booking with a Meet link                                    | **not yet verified live** (tested against fakes)        |
+| Claude (optional, off)                                                      | **not verified live**                                   |
+| Physical G2 and R1 hardware                                                 | **not tested** (simulator only)                         |
 
-No latency or reply-acceptance figures are published because no live sample has been collected.
+One live send is not a sample: no latency or reply-acceptance figures are claimed yet.
 
 ## Privacy and safety
 
