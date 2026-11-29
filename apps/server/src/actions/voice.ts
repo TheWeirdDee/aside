@@ -57,7 +57,7 @@ export function inventsNumbers(draft: string, transcript: string, facts: string[
 }
 
 /** Speech services write "04:30" for a spoken "four thirty". */
-const tidyClocks = (text: string): string => text.replace(/0(d:[0-5]d)/g, '$1');
+const tidyClocks = (text: string): string => text.replace(/\b0(\d:[0-5]\d)\b/g, '$1');
 
 /** Without a model, send the user's own words, dropping a leading "tell him". */
 export function plainDraft(transcript: string): string {
