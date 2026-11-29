@@ -1,0 +1,4 @@
+# Two invented webhook secrets in test fixtures ("header-secret-..."), flagged by
+# the generic-api-key rule. They authenticate nothing outside the test process.
+4ce07fe2afa5aa0dffa90c70f4f32cc21ba5c393:apps/server/test/telegram.test.ts:generic-api-key:15
+4ce07fe2afa5aa0dffa90c70f4f32cc21ba5c393:apps/server/test/helpers.ts:generic-api-key:225
