@@ -20,6 +20,7 @@
     "demo:replay": "node scripts/demo-replay.ts",
     "demo:live": "node scripts/demo-live.ts",
     "e2e": "node scripts/sim-e2e.ts",
+    "evidence": "node scripts/evidence.ts",
     "build": "npm run build -w @aside/glass",
     "pack:ehpk": "node scripts/pack.ts",
     "lint": "eslint . && prettier --check .",
