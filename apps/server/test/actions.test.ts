@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActResult, StateSnapshot } from '@aside/shared';
 import { MINUTE } from '../src/domain.ts';
 import { GoogleError } from '../src/google/api.ts';
-import { recover, tickLater, tickMeetings, tickPromises } from '../src/scheduler.ts';
+import { recover, tickLater, tickMeetings, tickPromises, tickStale } from '../src/scheduler.ts';
 import { TelegramError } from '../src/telegram/port.ts';
 import { ADA, at, CONNECTION, json, MEET, setup, type Harness } from './helpers.ts';
 
@@ -366,5 +366,36 @@ describe('a meeting that simply ends (FR-MEET-03, FR-TRI-04)', () => {
     expect(events.map((e) => e.type)).toEqual(['card.upsert', 'status.update']);
     expect(events[0]?.data).toMatchObject({ id: card.id });
     expect(events[1]?.data).toMatchObject({ meeting: { on: false }, waiting: 1 });
+  });
+});
+
+describe('replies stay true while they wait', () => {
+  it('redrafts a card once a time it names has passed', async () => {
+    const { h, card } = await hero();
+    tickStale(h.app);
+    expect(h.app.cards.get(h.userId, card.id)?.revision).toBe(1);
+    h.clock.now = at(14, 32);
+    h.app.calendar.invalidate(h.userId);
+    tickStale(h.app);
+    await h.app.tasks.idle();
+    const updated = h.app.cards.get(h.userId, card.id)!;
+    expect(updated).toMatchObject({ revision: 2, state: 'ready' });
+    for (const chip of updated.chips) expect(chip.label).not.toContain('2:31pm');
+    expect(h.telegram.sent).toHaveLength(0);
+  });
+
+  it('says "no calendar" until one was connected, then asks to reconnect', async () => {
+    const h = setup({ calendar: false });
+    const token = h.pairDevice();
+    const line = async () =>
+      (await json<StateSnapshot>(h.request('/v1/glass/state', { token }))).status.line;
+    expect(await line()).toBe('NO CALENDAR');
+    h.app.users.saveGoogle(
+      h.userId,
+      { refreshToken: 'r', accessToken: 'a', expiresAt: h.clock.now + 3_600_000, scopes: 's' },
+      h.clock.now,
+    );
+    h.app.users.markGoogleRevoked(h.userId, h.clock.now);
+    expect(await line()).toBe('CALENDAR OFF - reconnect on phone');
   });
 });

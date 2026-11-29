@@ -1,9 +1,9 @@
 /** Timed work (PRD 17.3) and recovery after a restart. */
 import { republishQueue } from './actions/chat.ts';
 import type { AppContext } from './context.ts';
-import { DAY, MINUTE } from './domain.ts';
+import { DAY, MINUTE, type ChipEffect } from './domain.ts';
 import { renderPromise } from './engine/render.ts';
-import { runEngine } from './engine/pipeline.ts';
+import { redraftCard, runEngine } from './engine/pipeline.ts';
 import { describeError } from './log.ts';
 import { inMeeting, publishCard, publishStatus, refreshStatus, timeStyle } from './views.ts';
 
@@ -61,6 +61,31 @@ export function tickLater(app: AppContext): void {
     }
     publishCard(app, card.userId, card.id);
     app.tasks.run('status', () => publishStatus(app, card.userId));
+  }
+}
+
+const earliest = (effect: ChipEffect): number | null => {
+  switch (effect.type) {
+    case 'book':
+      return effect.start;
+    case 'offer':
+      return Math.min(...effect.times);
+    case 'promise':
+      return effect.dueAt;
+    default:
+      return null;
+  }
+};
+
+/** Redrafts waiting cards whose replies now name a past time. */
+export function tickStale(app: AppContext): void {
+  const now = app.now();
+  for (const card of app.cards.stuck(['ready'])) {
+    const past = card.chips.some((chip) => {
+      const at = earliest(chip.effect);
+      return at !== null && at <= now;
+    });
+    if (past) redraftCard(app, card.userId, card.id);
   }
 }
 
@@ -136,6 +161,7 @@ export function startScheduler(app: AppContext): () => void {
     every(15_000, 'promises', () => tickPromises(app)),
     every(MEETING_EVERY, 'meetings', () => tickMeetings(app)),
     every(30_000, 'later', () => tickLater(app)),
+    every(30_000, 'stale', () => tickStale(app)),
     every(PURGE_EVERY, 'purge', () => purge(app)),
   ];
   return () => timers.forEach(clearInterval);

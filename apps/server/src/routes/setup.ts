@@ -11,6 +11,7 @@ import { constantTimeEqual, normalizePairingCode, pkceChallenge, randomToken } f
 import { SESSION_TTL } from '../db/auth.ts';
 import type { User } from '../db/users.ts';
 import { MINUTE, prefsSchema } from '../domain.ts';
+import { redraftReadyCards } from '../engine/pipeline.ts';
 import { SCOPES } from '../google/api.ts';
 import { describeError } from '../log.ts';
 import { publishStatus } from '../views.ts';
@@ -158,6 +159,8 @@ export function setupRoutes(app: AppContext): Hono {
       }
     }
     app.calendar.invalidate(user.id);
+    // Open replies were worded with the old zone, clock and hours.
+    redraftReadyCards(app, user.id);
     republishQueue(app, user.id);
     app.tasks.run('status', () => publishStatus(app, user.id));
     return c.json({ ok: true });
@@ -174,7 +177,9 @@ export function setupRoutes(app: AppContext): Hono {
   });
 
   api.post('/google/disconnect', async (c) => {
-    const revoked = await disconnectGoogle(app, c.get('user'));
+    const user = c.get('user');
+    const revoked = await disconnectGoogle(app, user);
+    redraftReadyCards(app, user.id);
     return c.json({ ok: true, revoked });
   });
 
@@ -228,6 +233,7 @@ export function setupRoutes(app: AppContext): Hono {
         app.now(),
       );
       app.calendar.invalidate(user.id);
+      redraftReadyCards(app, user.id);
       app.tasks.run('status', () => publishStatus(app, user.id));
       return c.redirect('/setup#calendar-ok');
     } catch (error) {

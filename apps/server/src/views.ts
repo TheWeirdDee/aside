@@ -85,7 +85,10 @@ export function statusView(app: AppContext, user: User, meeting: Meeting): Statu
   if (app.config.replay) parts.push('REPLAY');
   if (telegram === 'off') parts.push('TELEGRAM OFF - reconnect on phone');
   else if (telegram === 'no_reply_right') parts.push('ALLOW REPLIES in Telegram');
-  else if (calendar === 'off') parts.push('CALENDAR OFF - reconnect on phone');
+  else if (calendar === 'off') {
+    const revoked = app.users.google(user.id)?.status === 'revoked';
+    parts.push(revoked ? 'CALENDAR OFF - reconnect on phone' : 'NO CALENDAR');
+  }
   if (meeting.on && meeting.until) {
     const style = timeStyle(app, user);
     parts.push(`BUSY TILL ${formatClock(meeting.until, style)}`);

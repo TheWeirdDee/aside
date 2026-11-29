@@ -502,3 +502,19 @@ describe('send requires a tap (P1)', () => {
     ]);
   });
 });
+
+describe('changing preferences', () => {
+  it('rewords waiting replies in the new time zone', async () => {
+    const h = setup({ calendar: false });
+    const card = await h.receive('did you see the contract?');
+    // No zone is known yet, so the time is stated in UTC.
+    expect(card.chips[0]?.text).toContain('(UTC)');
+    const cookie = await session(h);
+    const prefs = { ...h.user().prefs, browserTz: 'Africa/Lagos' };
+    expect((await setupCall(h, cookie, 'prefs', 'PUT', prefs)).status).toBe(200);
+    await h.app.tasks.idle();
+    const updated = h.app.cards.get(h.userId, card.id)!;
+    expect(updated.revision).toBe(2);
+    expect(updated.chips[0]?.text).toContain('(WAT)');
+  });
+});

@@ -133,7 +133,7 @@ Writes `build/aside-1.0.0.ehpk` with that host as the only network permission.
 
 | Command                                | What it checks                                                                    |
 | -------------------------------------- | --------------------------------------------------------------------------------- |
-| `npm test`                             | 209 unit and integration tests against fake Telegram, Google, Claude and Deepgram |
+| `npm test`                             | 212 unit and integration tests against fake Telegram, Google, Claude and Deepgram |
 | `npm run e2e`                          | 21 checks on the official simulator with real gestures and screenshots            |
 | `npm run lint` and `npm run typecheck` | ESLint, Prettier, strict TypeScript                                               |
 | `npm run check:secrets`                | credential patterns and local `.env` values in tracked files                      |
@@ -146,7 +146,7 @@ Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 
 | Check                                                                    | Status                                           |
 | ------------------------------------------------------------------------ | ------------------------------------------------ |
-| Unit and integration tests                                               | 209 of 209 pass                                  |
+| Unit and integration tests                                               | 212 of 212 pass                                  |
 | Simulator end-to-end, replay mode                                        | 21 of 21 checks pass                             |
 | `.ehpk` packaging with Even Hub CLI 0.2.0                                | passes, minimum app version 2.2.10               |
 | `npm audit`                                                              | no known vulnerabilities                         |

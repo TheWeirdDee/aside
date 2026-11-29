@@ -10,7 +10,7 @@ import type { Card } from '../db/cards.ts';
 import type { Connection, User } from '../db/users.ts';
 import { DAY, MINUTE, type PlannedChip } from '../domain.ts';
 import { formatClock, formatTime } from '../engine/format.ts';
-import { runEngine } from '../engine/pipeline.ts';
+import { redraftCard } from '../engine/pipeline.ts';
 import { firstName } from '../engine/render.ts';
 import { describeError } from '../log.ts';
 import { inMeeting, publishCard, publishStatus, readCalendar, timeStyle } from '../views.ts';
@@ -47,9 +47,7 @@ function resolveChip(
 function replan(app: AppContext, user: User, card: Card): void {
   // The cached calendar is what produced the stale plan.
   app.calendar.invalidate(user.id);
-  app.cards.redraft(card.id, app.now());
-  publishCard(app, user.id, card.id);
-  app.tasks.run('engine', () => runEngine(app, user.id, card.id));
+  redraftCard(app, user.id, card.id);
 }
 
 function release(app: AppContext, user: User, card: Card): void {

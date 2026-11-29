@@ -31,6 +31,20 @@ function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
   });
 }
 
+/** Replans a ready card because something its replies state is no longer right. */
+export function redraftCard(app: AppContext, userId: number, cardId: string): void {
+  app.cards.redraft(cardId, app.now());
+  publishCard(app, userId, cardId);
+  app.tasks.run('engine', () => runEngine(app, userId, cardId));
+}
+
+/** After a change of time zone, preferences or calendar. */
+export function redraftReadyCards(app: AppContext, userId: number): void {
+  for (const card of app.cards.open(userId)) {
+    if (card.state === 'ready') redraftCard(app, userId, card.id);
+  }
+}
+
 export async function runEngine(app: AppContext, userId: number, cardId: string): Promise<void> {
   const card = app.cards.get(userId, cardId);
   const user = app.users.get(userId);

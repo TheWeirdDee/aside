@@ -17,6 +17,8 @@
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const REFRESH_MS = 2500;
+const NOTICE_MS = 6000;
+const SAVED_MS = 2500;
 const NOTICES = /** @type {Record<string, string>} */ ({
   '#calendar-ok': 'Google Calendar is connected.',
   '#calendar-error': 'Google sign-in did not finish. Try again.',
@@ -72,6 +74,15 @@ function show(id, message) {
   const node = el(id);
   node.textContent = message;
   node.hidden = message === '';
+}
+
+let noticeTimer = 0;
+
+/** A message fixed to the bottom of the screen, wherever the page is scrolled. */
+function notify(/** @type {string} */ message, stay = false) {
+  window.clearTimeout(noticeTimer);
+  show('notice', message);
+  if (!stay) noticeTimer = window.setTimeout(() => show('notice', ''), NOTICE_MS);
 }
 
 /** @param {string} key @param {boolean} ok @param {string} label */
@@ -293,7 +304,7 @@ async function run(action) {
   try {
     await action();
   } catch (error) {
-    show('notice', error instanceof Error ? error.message : 'Something went wrong.');
+    notify(error instanceof Error ? error.message : 'Something went wrong.');
   }
   devicesKey = '';
   await refresh();
@@ -314,7 +325,7 @@ function bindForms() {
     api('pair', { method: 'POST', body: { code: code.value } })
       .then(async () => {
         code.value = '';
-        show('notice', 'Paired. Your glasses will update in a few seconds.');
+        notify('Paired. Your glasses will update in a few seconds.');
         await refresh();
       })
       .catch((error) => show('pair-error', error.message))
@@ -344,9 +355,23 @@ function bindForms() {
       return;
     }
     show('prefs-error', '');
+    const button = /** @type {HTMLButtonElement} */ (prefs.querySelector('button[type="submit"]'));
+    const label = 'Save preferences';
+    button.disabled = true;
+    button.textContent = 'Saving…';
     api('prefs', { method: 'PUT', body })
-      .then(() => show('notice', 'Preferences saved.'))
-      .catch((error) => show('prefs-error', error.message));
+      .then(() => {
+        button.textContent = '✓ Saved';
+        notify('Preferences saved. Waiting replies are being updated.');
+        window.setTimeout(() => (button.textContent = label), SAVED_MS);
+      })
+      .catch((error) => {
+        button.textContent = label;
+        show('prefs-error', error.message);
+      })
+      .finally(() => {
+        button.disabled = false;
+      });
   });
 
   el('google-disconnect').addEventListener('click', () => {
@@ -370,11 +395,11 @@ function bindForms() {
         const google = result.revoked
           ? ''
           : ' Google did not confirm revocation: remove Aside at myaccount.google.com/permissions.';
-        show('notice', `Your data is deleted.${google} ${result.hint}`);
+        notify(`Your data is deleted.${google} ${result.hint}`, true);
       })
       .catch((error) => {
         removeButton.disabled = false;
-        show('notice', error.message);
+        notify(error.message);
       });
   });
 }
@@ -394,7 +419,8 @@ function schedule() {
 }
 
 async function main() {
-  show('notice', NOTICES[window.location.hash] ?? '');
+  const arrival = NOTICES[window.location.hash];
+  if (arrival) notify(arrival);
   if (window.location.hash) history.replaceState(null, '', window.location.pathname);
   bindForms();
   if (!(await refresh())) return;
