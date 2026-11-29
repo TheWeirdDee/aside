@@ -1,0 +1,24 @@
+[Unit]
+Description=Aside server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=aside
+Group=aside
+WorkingDirectory=/opt/aside
+EnvironmentFile=/opt/aside/.env
+ExecStart=/usr/bin/node apps/server/src/index.ts
+Restart=always
+RestartSec=2
+# The service may write only its database directory.
+StateDirectory=aside
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

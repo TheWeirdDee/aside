@@ -1,0 +1,9 @@
+# Replace aside.example.com with the public host. Caddy obtains the certificate.
+aside.example.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:8787 {
+		# Server-sent events must be passed through as they are written.
+		flush_interval -1
+	}
+}
