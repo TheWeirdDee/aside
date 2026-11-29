@@ -41,8 +41,9 @@ leads and investors who run work on Telegram and spend much of the day in calls.
 **Drafted replies.** With a Gemini key, the model reads the incoming message and drafts two short
 replies for it. Each is shown on the glasses **word for word** and sent exactly as shown, so you
 approve the words by tapping them. Code rejects any draft carrying a link, a figure, a date, money
-or credentials; times and availability only ever come from your calendar. Without a key, replies come
-from rules and templates.
+or credentials; times and availability only ever come from your calendar. Without a key, or when the
+model is slow or over its limit (the free tier allows 15 requests a minute), replies come from rules
+and templates.
 
 ```mermaid
 flowchart LR
@@ -218,7 +219,8 @@ Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 | Deepgram transcription of a synthetic 2.6 s clip, 3 runs, 0.4 to 1.3 s      | verified live                                           |
 | Google client and redirect address accepted by Google                       | verified live                                           |
 | Google Calendar booking with a Meet link                                    | **not yet verified live** (tested against fakes)        |
-| Gemini drafted replies                                                      | **not yet verified live** (tested against fakes)        |
+| Gemini drafted replies from made-up messages, free tier                     | verified live, usually about 1 s, some calls slower     |
+| Gemini drafts on a real incoming message                                    | **awaiting confirmation**                               |
 | Physical G2 and R1 hardware                                                 | **not tested** (simulator only)                         |
 
 One live send is not a sample: no latency or reply-acceptance figures are claimed yet.

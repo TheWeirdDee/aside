@@ -17,6 +17,7 @@ const PATTERNS: ReadonlyArray<[string, RegExp]> = [
   ['Anthropic key', /sk-ant-[A-Za-z0-9_-]{20,}/],
   ['Google client secret', /GOCSPX-[A-Za-z0-9_-]{20,}/],
   ['Google API key', /AIza[0-9A-Za-z_-]{35}/],
+  ['Google AI Studio key', /\bAQ\.[A-Za-z0-9_-]{40,}/],
   ['Google refresh token', /\b1\/\/0[A-Za-z0-9_-]{40,}/],
   ['GitHub token', /\bgh[pousr]_[A-Za-z0-9]{36,}/],
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
