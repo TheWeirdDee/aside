@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Aside setup</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/setup/styles.css" />
+    <script type="module" src="/setup/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Aside</h1>
+        <p class="lead">Answer Telegram mid-meeting with one tap.</p>
+      </header>
+
+      <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+
+      <section id="signed-out" hidden>
+        <h2>Open your setup link</h2>
+        <p>
+          In Telegram, send <strong>/setup</strong> to your Aside bot and open the link it replies
+          with. Links work once and expire after 15 minutes.
+        </p>
+      </section>
+
+      <p id="loading" class="dim">Loading…</p>
+
+      <div id="setup" hidden>
+        <p id="summary" class="summary" role="status" aria-live="polite"></p>
+
+        <ol class="steps">
+          <li>
+            <details id="step-telegram">
+              <summary>
+                <span class="step-name">Telegram</span>
+                <span class="state" data-state="telegram"></span>
+              </summary>
+              <div class="body">
+                <p>Do this in the Telegram app on your phone:</p>
+                <ol class="how">
+                  <li>Open <strong>Settings → Telegram Business → Chatbots</strong>.</li>
+                  <li>Enter <strong id="bot-name">your bot</strong> and add it.</li>
+                  <li>
+                    Choose <strong>only selected chats</strong> and pick the chats Aside may see.
+                  </li>
+                  <li>Allow <strong>Reply to messages</strong>.</li>
+                </ol>
+                <ul id="rights" class="rights"></ul>
+                <p class="dim">
+                  Menu names can differ slightly between Telegram versions. If this does not update,
+                  send a message to one of the selected chats from the other account.
+                </p>
+              </div>
+            </details>
+          </li>
+
+          <li>
+            <details id="step-calendar">
+              <summary>
+                <span class="step-name">Google Calendar</span>
+                <span class="state" data-state="calendar"></span>
+              </summary>
+              <div class="body">
+                <p>
+                  Separate from Telegram. Aside reads when you are free or busy and creates only the
+                  events you tap: calls with a Meet link, and reply reminders.
+                </p>
+                <p id="calendar-unavailable" class="warn" hidden>
+                  Google sign-in is not configured on this server.
+                </p>
+                <p id="in-app" class="warn" hidden>
+                  Google blocks sign-in inside this in-app browser. In Telegram, long-press a new
+                  <strong>/setup</strong> link and choose <strong>Open in browser</strong>.
+                </p>
+                <p id="calendar-zone" class="dim" hidden></p>
+                <a id="google-connect" class="button" href="/auth/google/start" hidden
+                  >Connect Google Calendar</a
+                >
+                <button id="google-disconnect" type="button" class="quiet" hidden>
+                  Disconnect calendar
+                </button>
+              </div>
+            </details>
+          </li>
+
+          <li>
+            <details id="step-glasses">
+              <summary>
+                <span class="step-name">Glasses</span>
+                <span class="state" data-state="glasses"></span>
+              </summary>
+              <div class="body">
+                <p>Open Aside on your Even G2. Type the code shown on the display.</p>
+                <form id="pair-form" novalidate>
+                  <label for="code">Pairing code</label>
+                  <div class="row">
+                    <input
+                      id="code"
+                      name="code"
+                      autocomplete="off"
+                      autocapitalize="characters"
+                      spellcheck="false"
+                      maxlength="8"
+                      placeholder="ABC-123"
+                      aria-describedby="pair-error"
+                      required
+                    />
+                    <button type="submit">Pair</button>
+                  </div>
+                  <p id="pair-error" class="error" role="alert" hidden></p>
+                </form>
+                <ul id="devices" class="devices"></ul>
+              </div>
+            </details>
+          </li>
+
+          <li>
+            <details id="step-prefs">
+              <summary>
+                <span class="step-name">Preferences</span>
+                <span class="state">Optional</span>
+              </summary>
+              <div class="body">
+                <form id="prefs-form" novalidate>
+                  <fieldset>
+                    <legend>Working days</legend>
+                    <div id="days" class="days"></div>
+                  </fieldset>
+                  <div class="pair">
+                    <label>Day starts <input type="time" name="workStart" required /></label>
+                    <label>Day ends <input type="time" name="workEnd" required /></label>
+                  </div>
+                  <div class="pair">
+                    <label
+                      >Call length
+                      <select name="defaultCallMins">
+                        <option value="15">15 minutes</option>
+                        <option value="30">30 minutes</option>
+                        <option value="45">45 minutes</option>
+                        <option value="60">60 minutes</option>
+                      </select></label
+                    >
+                    <label
+                      >Clock
+                      <select name="clock">
+                        <option value="12h">3pm</option>
+                        <option value="24h">15:00</option>
+                      </select></label
+                    >
+                  </div>
+                  <label
+                    >Time zone
+                    <select name="tzOverride">
+                      <option value="">Same as my calendar</option>
+                    </select></label
+                  >
+                  <label class="check"
+                    ><input type="checkbox" name="showTzInReplies" /> Name the time zone in
+                    replies</label
+                  >
+                  <label class="check"
+                    ><input type="checkbox" name="hideMeetingTitles" /> Hide meeting titles on the
+                    glasses</label
+                  >
+                  <fieldset id="vip-field" hidden>
+                    <legend>VIP chats, shown first</legend>
+                    <div id="vips"></div>
+                  </fieldset>
+                  <button type="submit">Save preferences</button>
+                  <p id="prefs-error" class="error" role="alert" hidden></p>
+                </form>
+              </div>
+            </details>
+          </li>
+        </ol>
+
+        <section>
+          <h2>Privacy</h2>
+          <ul class="plain">
+            <li>Only chats you select in Telegram reach Aside.</li>
+            <li>Message text is encrypted and deleted within 24 hours.</li>
+            <li>Nothing is sent unless you tap it. Voice audio is never stored.</li>
+            <li>
+              Processors: Telegram, Google (calendar), and, when enabled, Anthropic (message
+              classification) and Deepgram (speech).
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Delete my data</h2>
+          <p>
+            Revokes calendar access, unpairs your glasses and removes everything stored about you.
+          </p>
+          <form id="delete-form" novalidate>
+            <label for="confirm">Type DELETE to confirm</label>
+            <div class="row">
+              <input id="confirm" autocomplete="off" autocapitalize="characters" />
+              <button type="submit" class="danger" disabled>Delete</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
