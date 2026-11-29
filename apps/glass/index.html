@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Aside</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main>
+      <h1>Aside</h1>
+      <p id="replay" class="banner" hidden>Replay mode: sample messages only.</p>
+      <p id="b-offline" class="banner" role="status" hidden>Offline. Retrying…</p>
+
+      <dl class="status">
+        <div>
+          <dt>Glasses</dt>
+          <dd id="b-paired">-</dd>
+        </div>
+        <div>
+          <dt>Telegram</dt>
+          <dd id="b-telegram">-</dd>
+        </div>
+        <div>
+          <dt>Calendar</dt>
+          <dd id="b-calendar">-</dd>
+        </div>
+        <div>
+          <dt>Now</dt>
+          <dd id="b-meeting">-</dd>
+        </div>
+      </dl>
+
+      <h2>On your glasses</h2>
+      <pre id="mirror" aria-live="polite">Starting…</pre>
+
+      <h2>Recent</h2>
+      <p id="recent-empty" class="dim">Nothing sent yet.</p>
+      <ul id="recent"></ul>
+
+      <button id="open-setup" type="button">Open setup</button>
+      <p id="setup-url" class="dim" hidden></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+/* Even phone-side tokens (PRD 9.9). The glasses green is never used here. */
+:root {
+  --text: #232323;
+  --dim: #666666;
+  --bg: #ffffff;
+  --surface: #eeeeee;
+  --line: #dddddd;
+  --accent: #fef991;
+  --error: #a8261b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #ffffff;
+    --dim: #a3a3a3;
+    --bg: #111111;
+    --surface: #1a1a1a;
+    --line: #2c2c2c;
+    --error: #ff8a7a;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    400 16px/1.5 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 24px 0 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--dim);
+}
+
+.banner {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.status {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.status div {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+dt {
+  color: var(--dim);
+}
+
+dd {
+  margin: 0;
+}
+
+dd[data-ok='false'] {
+  color: var(--error);
+}
+
+pre {
+  margin: 0;
+  min-height: 120px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+time,
+.dim {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #232323;
+  font: inherit;
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
