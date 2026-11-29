@@ -8,10 +8,10 @@ const SHUTDOWN_LIMIT = 10_000;
 export function listen(
   app: AppContext,
   server: Hono,
-  port: number,
+  address: { port: number; hostname?: string },
   cleanup: () => Promise<void>,
 ): void {
-  const http = serve({ fetch: server.fetch, port }, (info) => {
+  const http = serve({ fetch: server.fetch, ...address }, (info) => {
     app.log.info({ port: info.port, origin: app.config.origin }, 'aside listening');
   });
   let closing = false;

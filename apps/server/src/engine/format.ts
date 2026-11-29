@@ -39,10 +39,6 @@ export function formatPair(a: number, b: number, style: TimeStyle): [string, str
   return [first, sameDay ? formatClock(b, style) : formatTime(b, style)];
 }
 
-export function formatRange(start: number, end: number, style: TimeStyle): string {
-  return `${formatTime(start, style)}-${formatClock(end, style)}`;
-}
-
 const ABBREVIATION_LOCALES = ['en-US', 'en-GB', 'en-NG', 'en-ZA', 'en-IN', 'en-AU'];
 
 /** A named abbreviation such as WAT or BST where Intl knows one, else GMT+n. */

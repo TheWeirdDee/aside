@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActResult, StateSnapshot } from '@aside/shared';
 import { MINUTE } from '../src/domain.ts';
 import { GoogleError } from '../src/google/api.ts';
-import { recover, tickLater, tickPromises } from '../src/scheduler.ts';
+import { recover, tickLater, tickMeetings, tickPromises } from '../src/scheduler.ts';
 import { TelegramError } from '../src/telegram/port.ts';
 import { ADA, at, CONNECTION, json, MEET, setup, type Harness } from './helpers.ts';
 
@@ -348,5 +348,23 @@ describe('later, mute, unsend and meeting mode', () => {
     const state = await json<StateSnapshot>(h.request('/v1/glass/state', { token }));
     expect(state.status.meeting).toMatchObject({ on: false, forced: true });
     expect(state.queue).toHaveLength(1);
+  });
+});
+
+describe('a meeting that simply ends (FR-MEET-03, FR-TRI-04)', () => {
+  it('surfaces held cards and reports the meeting over', async () => {
+    const h = setup();
+    const card = await h.receive('FYI done', { chat: 912, from: 912, name: 'Kemi' });
+    const unsubscribe = h.app.bus.subscribe(h.userId, () => {});
+    await tickMeetings(h.app);
+    const cursor = h.app.activity.lastPushSeq(h.userId);
+    h.clock.now = at(14, 31);
+    h.app.calendar.invalidate(h.userId);
+    await tickMeetings(h.app);
+    unsubscribe();
+    const events = h.app.bus.after(h.userId, cursor);
+    expect(events.map((e) => e.type)).toEqual(['card.upsert', 'status.update']);
+    expect(events[0]?.data).toMatchObject({ id: card.id });
+    expect(events[1]?.data).toMatchObject({ meeting: { on: false }, waiting: 1 });
   });
 });

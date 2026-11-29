@@ -14,6 +14,8 @@ const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+    /** Interface to listen on. Production defaults to loopback, behind the proxy. */
+    HOST: optional,
     ASIDE_ORIGIN: z.url().transform((v) => new URL(v).origin),
     ASIDE_DATA_KEY: base64Key,
     DATABASE_PATH: z.string().min(1).default('./data/aside.db'),

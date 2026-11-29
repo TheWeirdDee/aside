@@ -85,7 +85,8 @@ async function main(): Promise<void> {
       telegramPolling: poller ? poller.healthy : 'webhook',
     }),
   });
-  listen(app, server, env.PORT, async () => {
+  const hostname = env.HOST ?? (env.NODE_ENV === 'production' ? '127.0.0.1' : undefined);
+  listen(app, server, { port: env.PORT, ...(hostname ? { hostname } : {}) }, async () => {
     stopScheduler();
     await poller?.stop();
   });

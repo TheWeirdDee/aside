@@ -363,5 +363,3 @@ export function activityRepo(db: Db, cipher: Cipher) {
     },
   };
 }
-
-export type ActivityRepo = ReturnType<typeof activityRepo>;

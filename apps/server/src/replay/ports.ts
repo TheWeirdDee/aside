@@ -3,7 +3,7 @@
  * everything they produce is recognisably sample data.
  */
 import { HOUR, MINUTE, type Interval } from '../domain.ts';
-import { fromLocal, toLocal, roundUp } from '../engine/time.ts';
+import { toLocal, roundUp } from '../engine/time.ts';
 import type { CalendarApi, CalendarEvent } from '../google/api.ts';
 import type { SttPort } from '../stt/deepgram.ts';
 import type { TelegramPort } from '../telegram/port.ts';
@@ -131,9 +131,4 @@ export function spokenClock(ms: number, tz: string): string {
   const h = hour % 12 === 0 ? 12 : hour % 12;
   const mm = minute === 0 ? '' : `:${String(minute).padStart(2, '0')}`;
   return `${h}${mm}${hour < 12 ? 'am' : 'pm'}`;
-}
-
-export function tomorrowAt(now: number, tz: string, hour: number): number {
-  const t = toLocal(now, tz);
-  return fromLocal(t.year, t.month, t.day + 1, hour, 0, tz);
 }

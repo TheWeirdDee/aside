@@ -104,7 +104,6 @@ export const actCodeSchema = z.enum([
   'telegram_disconnected',
   'in_progress',
 ]);
-export type ActCode = z.infer<typeof actCodeSchema>;
 
 export const actResultSchema = z.object({
   ok: z.boolean(),

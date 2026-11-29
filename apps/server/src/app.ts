@@ -1,6 +1,7 @@
 /** Assembles the HTTP application: security headers, webhook, health and APIs. */
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { except } from 'hono/combine';
 import { HTTPException } from 'hono/http-exception';
 import type { Update } from 'grammy/types';
 import { NotFound } from './actions/promise.ts';
@@ -20,6 +21,8 @@ const CSP = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join('; ');
+
+const JSON_LIMIT = 32 * 1024;
 
 export interface AppOptions {
   /** Extra readiness facts reported by /readyz. */
@@ -58,6 +61,13 @@ export function createApp(app: AppContext, options: AppOptions = {}): Hono {
       'request',
     );
   });
+
+  const smallBody = bodyLimit({
+    maxSize: JSON_LIMIT,
+    onError: (c) => c.json(errorBody('invalid_request', 'Body is too large.'), 413),
+  });
+  root.use('/api/*', smallBody);
+  root.use('/v1/*', except('/v1/glass/voice', smallBody));
 
   root.get('/healthz', (c) => {
     try {

@@ -9,6 +9,7 @@ import { inMeeting, publishCard, publishStatus, refreshStatus, timeStyle } from 
 
 const RETENTION = DAY;
 const PURGE_EVERY = 10 * MINUTE;
+const MEETING_EVERY = 30_000;
 const OLD = 7 * DAY;
 
 /** FR-PROM-04: announce each due promise once. */
@@ -22,23 +23,29 @@ export function tickPromises(app: AppContext): void {
   }
 }
 
-const lastLine = new Map<string, string>();
+const lastSeen = new WeakMap<AppContext, Map<number, { on: boolean; line: string }>>();
 
 /** FR-MEET-04: push meeting changes to connected devices; surface held cards. */
 export async function tickMeetings(app: AppContext): Promise<void> {
+  const seen = lastSeen.get(app) ?? new Map<number, { on: boolean; line: string }>();
+  lastSeen.set(app, seen);
   for (const userId of app.bus.activeUsers()) {
     const before = app.users.get(userId);
     if (!before) continue;
-    const was = inMeeting(before, app.now());
+    // Compared with the previous tick: by now a finished meeting already reads as
+    // over, so asking only for the present state would miss the change.
+    const previous = seen.get(userId);
+    const was = previous?.on ?? inMeeting(before, app.now() - MEETING_EVERY);
     const fresh = await refreshStatus(app, userId);
     if (!fresh) continue;
-    const is = fresh.status.meeting.on;
-    const key = `${app.config.origin}:${userId}`;
-    if (was !== is) republishQueue(app, userId);
+    const { on } = fresh.status.meeting;
+    seen.set(userId, { on, line: fresh.status.line });
+    if (was !== on) republishQueue(app, userId);
     // The wall clock changes the status even when the stored state does not.
-    if (was !== is || lastLine.get(key) !== fresh.status.line) {
-      lastLine.set(key, fresh.status.line);
-      app.bus.publish(userId, 'status.update', fresh.status);
+    if (was !== on || previous?.line !== fresh.status.line) {
+      // Read again: republishing may have changed what is waiting.
+      const latest = was !== on ? await refreshStatus(app, userId) : fresh;
+      if (latest) app.bus.publish(userId, 'status.update', latest.status);
     }
   }
 }
@@ -64,8 +71,10 @@ export function tickLater(app: AppContext): void {
 export function purge(app: AppContext): void {
   const now = app.now();
   const cutoff = now - RETENTION + PURGE_EVERY;
+  const expiring = app.cards.stale(cutoff);
   const purged = app.cards.purgeContent(cutoff, now);
   app.activity.purge(cutoff, now - OLD);
+  for (const card of expiring) publishCard(app, card.userId, card.id);
   app.cards.deleteOld(now - OLD);
   app.auth.purge(now);
   app.db.pragma('wal_checkpoint(TRUNCATE)');
@@ -125,7 +134,7 @@ export function startScheduler(app: AppContext): () => void {
   };
   const timers = [
     every(15_000, 'promises', () => tickPromises(app)),
-    every(30_000, 'meetings', () => tickMeetings(app)),
+    every(MEETING_EVERY, 'meetings', () => tickMeetings(app)),
     every(30_000, 'later', () => tickLater(app)),
     every(PURGE_EVERY, 'purge', () => purge(app)),
   ];

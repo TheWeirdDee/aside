@@ -273,6 +273,13 @@ describe('push (PRD 13)', () => {
     expect(body.cursor).toBe(cursor + 1);
   });
 
+  it('refuses oversized request bodies', async () => {
+    const h = setup();
+    const token = h.pairDevice();
+    const response = await h.post('/v1/glass/meeting-mode', token, { pad: 'x'.repeat(40_000) });
+    expect(response.status).toBe(413);
+  });
+
   it('rejects a malformed cursor', async () => {
     const h = setup();
     const response = await h.request('/v1/glass/poll?cursor=abc', { token: h.pairDevice() });
@@ -427,7 +434,10 @@ describe('privacy (SEC-05, FR-PRIV-01, FR-PRIV-02)', () => {
       excerpt: null,
       chips: [],
     });
-    expect(h.app.bus.after(h.userId, 0)).toEqual([]);
+    // Only the content-free instruction to clear the screen remains.
+    expect(h.app.bus.after(h.userId, 0).map((e) => [e.type, e.data])).toEqual([
+      ['card.remove', { id: card.id }],
+    ]);
     h.clock.now = NOW + 8 * DAY;
     purge(h.app);
     expect(h.app.cards.get(h.userId, card.id)).toBeNull();

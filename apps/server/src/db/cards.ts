@@ -278,9 +278,6 @@ export function cardsRepo(db: Db, cipher: Cipher) {
     dueLater(now: number): Card[] {
       return all(`SELECT * FROM cards WHERE state = 'later' AND later_until <= ?`, now);
     },
-    laterFor(userId: number): Card[] {
-      return all(`SELECT * FROM cards WHERE user_id = ? AND state = 'later'`, userId);
-    },
     stuck(states: readonly CardState[]): Card[] {
       const marks = states.map(() => '?').join(',');
       return all(`SELECT * FROM cards WHERE state IN (${marks})`, ...states);
@@ -341,6 +338,11 @@ export function cardsRepo(db: Db, cipher: Cipher) {
           .prepare('UPDATE chat_prefs SET muted_until = ? WHERE user_id = ? AND tg_chat_id = ?')
           .run(until, userId, chatId).changes === 1
       );
+    },
+
+    /** Open cards that the next purge will expire. */
+    stale(cutoff: number): Card[] {
+      return all(`SELECT * FROM cards WHERE received_at < ? AND state IN (${openList})`, cutoff);
     },
 
     /** Removes message content older than the cut-off and closes stale cards (FR-PRIV-01). */

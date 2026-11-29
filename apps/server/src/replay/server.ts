@@ -201,8 +201,14 @@ export function startReplay(version: string): void {
   const stopScheduler = startScheduler(replay.app);
   const stopAutoplay = process.env.REPLAY_AUTOPLAY === '0' ? () => {} : replay.autoplay();
   replay.app.log.info('REPLAY MODE: sample data only, no Telegram or Google calls');
-  listen(replay.app, replay.server, port, async () => {
-    stopScheduler();
-    stopAutoplay();
-  });
+  // Sample data needs no network exposure.
+  listen(
+    replay.app,
+    replay.server,
+    { port, hostname: process.env.HOST ?? 'localhost' },
+    async () => {
+      stopScheduler();
+      stopAutoplay();
+    },
+  );
 }
