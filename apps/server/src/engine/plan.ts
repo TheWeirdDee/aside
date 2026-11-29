@@ -15,10 +15,6 @@ import { formatClock, formatPair, formatTime, zoneAbbreviation, type TimeStyle }
 import { alternatives, isFree, promiseDue, type SlotQuery } from './slots.ts';
 import { renderTemplate, type Template } from './templates.ts';
 
-export interface DraftChip extends PlannedChip {
-  required: string[];
-}
-
 export interface PlanInput {
   classification: Classification;
   /** Null when the calendar is disconnected or unreachable. */
@@ -30,13 +26,13 @@ export interface PlanInput {
   revision: number;
 }
 
-interface Choice {
-  kind: ChipKind;
-  template: Template;
-  effect: ChipEffect;
-}
+type Choice = { kind: ChipKind; effect: ChipEffect } & (
+  | { template: Template }
+  /** A model draft, shown and sent word for word. */
+  | { draft: string }
+);
 
-export function planReplies(input: PlanInput): DraftChip[] {
+export function planReplies(input: PlanInput): PlannedChip[] {
   const { classification, calendar, prefs, now } = input;
   const tz = calendar?.tz ?? input.tz;
   const style: TimeStyle = { tz, clock: prefs.clock, now };
@@ -168,15 +164,39 @@ export function planReplies(input: PlanInput): DraftChip[] {
   }
 
   const zone = prefs.showTzInReplies ? ` (${zoneAbbreviation(now, tz)})` : '';
-  return choices.slice(0, 3).map((choice, index) => {
-    const rendered = renderTemplate(choice.template, zone);
-    return {
-      id: `r${input.revision}c${index + 1}`,
-      kind: choice.kind,
-      label: fitListLabel(rendered.label),
-      text: rendered.text,
-      effect: choice.effect,
-      required: rendered.required,
-    };
-  });
+  return withDrafts(choices, classification)
+    .slice(0, 3)
+    .map((choice, index) => {
+      const rendered =
+        'draft' in choice
+          ? { label: choice.draft, text: choice.draft }
+          : renderTemplate(choice.template, zone);
+      return {
+        id: `r${input.revision}c${index + 1}`,
+        kind: choice.kind,
+        label: fitListLabel(rendered.label),
+        text: rendered.text,
+        effect: choice.effect,
+      };
+    });
+}
+
+/**
+ * Where a reply needs no calendar fact, drafts written for this message replace
+ * "Yes", "No" and "Got it". Questions about time keep the replies code computed.
+ */
+function withDrafts(choices: Choice[], classification: Classification): Choice[] {
+  const { intent, suggestions } = classification;
+  if (suggestions.length === 0) return choices;
+  if (intent === 'schedule_request' || intent === 'availability_question') return choices;
+  const drafts: Choice[] = suggestions.map((draft) => ({
+    kind: 'suggested',
+    draft,
+    effect: { type: 'none' },
+  }));
+  const status = choices.find((c) => c.kind === 'status');
+  const defer = choices.filter((c) => c.kind === 'defer_promise');
+  const spare = choices.filter((c) => c.kind === 'ack');
+  const lead = intent === 'eta_status' && status ? [status, ...drafts.slice(0, 1)] : drafts;
+  return [...lead, ...defer, ...spare];
 }

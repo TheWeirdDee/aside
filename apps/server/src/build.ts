@@ -8,7 +8,7 @@ import { openDb } from './db/db.ts';
 import { usersRepo } from './db/users.ts';
 import type { CalendarApi, GoogleOAuth } from './google/api.ts';
 import { createCalendarService } from './google/calendar.ts';
-import type { LlmPort } from './llm/claude.ts';
+import type { LlmPort } from './llm/port.ts';
 import type { Logger } from './log.ts';
 import { createBus } from './push/bus.ts';
 import type { SttPort } from './stt/deepgram.ts';

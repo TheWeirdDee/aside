@@ -38,14 +38,17 @@ leads and investors who run work on Telegram and spend much of the day in calls.
 
 **Code decides the facts. You send it.**
 
-Replies come from plain rules and templates. A language model (Claude) is an optional add-on for
-understanding and wording; it is **off on the hosted server** and has not been tested live.
+**Drafted replies.** With a Gemini key, the model reads the incoming message and drafts two short
+replies for it. Each is shown on the glasses **word for word** and sent exactly as shown, so you
+approve the words by tapping them. Code rejects any draft carrying a link, a figure, a date, money
+or credentials; times and availability only ever come from your calendar. Without a key, replies come
+from rules and templates.
 
 ```mermaid
 flowchart LR
   TG[Telegram Business] -- webhook --> S[Aside server]
   S -- free/busy, events, Meet --> G[Google Calendar]
-  S -. optional: intent, wording .-> C[Claude]
+  S -. intent and drafts .-> C[Gemini]
   S -- speech to text --> D[Deepgram]
   S -- push over SSE or long poll --> P[Plugin in the Even app]
   P <--> Gl[Even G2 and R1]
@@ -53,23 +56,22 @@ flowchart LR
   S -- sendMessage as you --> TG
 ```
 
-| Capability                                                  | Service                                          | Code                                                                                                                                                                                                                                    |
-| ----------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Receive chosen chats, reply as the owner, mark read, unsend | Telegram Bot API, Business connection            | [telegram/](apps/server/src/telegram), [actions/](apps/server/src/actions)                                                                                                                                                              |
-| Free/busy, current meeting, booking with Meet, reminders    | Google Calendar v3                               | [google/](apps/server/src/google)                                                                                                                                                                                                       |
-| Slots, reply plan, validation, templates                    | Plain code                                       | [engine/](apps/server/src/engine)                                                                                                                                                                                                       |
-| Intent and wording                                          | Rules and templates; optionally Claude Haiku 5.5 | [heuristics.ts](apps/server/src/engine/heuristics.ts), [templates.ts](apps/server/src/engine/templates.ts), [llm/](apps/server/src/llm), [classify.ts](apps/server/src/engine/classify.ts), [write.ts](apps/server/src/engine/write.ts) |
-| Push-to-talk                                                | Even Hub microphone, Deepgram nova-3             | [audio.ts](apps/glass/src/audio.ts), [voice.ts](apps/server/src/actions/voice.ts)                                                                                                                                                       |
-| Glasses screens, input, context menu                        | Even Hub SDK 0.0.16                              | [pages.ts](apps/glass/src/pages.ts), [controller.ts](apps/glass/src/controller.ts)                                                                                                                                                      |
-| Text fitting                                                | `@evenrealities/pretext`                         | [glassesText.ts](packages/shared/src/glassesText.ts)                                                                                                                                                                                    |
+| Capability                                                  | Service                                         | Code                                                                                                                                                                                     |
+| ----------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Receive chosen chats, reply as the owner, mark read, unsend | Telegram Bot API, Business connection           | [telegram/](apps/server/src/telegram), [actions/](apps/server/src/actions)                                                                                                               |
+| Free/busy, current meeting, booking with Meet, reminders    | Google Calendar v3                              | [google/](apps/server/src/google)                                                                                                                                                        |
+| Slots, reply plan, validation, templates                    | Plain code                                      | [engine/](apps/server/src/engine)                                                                                                                                                        |
+| Intent and drafted replies                                  | Gemini Flash-Lite (optional), rules as fallback | [classify.ts](apps/server/src/engine/classify.ts), [validate.ts](apps/server/src/engine/validate.ts), [llm/](apps/server/src/llm), [heuristics.ts](apps/server/src/engine/heuristics.ts) |
+| Push-to-talk                                                | Even Hub microphone, Deepgram nova-3            | [audio.ts](apps/glass/src/audio.ts), [voice.ts](apps/server/src/actions/voice.ts)                                                                                                        |
+| Glasses screens, input, context menu                        | Even Hub SDK 0.0.16                             | [pages.ts](apps/glass/src/pages.ts), [controller.ts](apps/glass/src/controller.ts)                                                                                                       |
+| Text fitting                                                | `@evenrealities/pretext`                        | [glassesText.ts](packages/shared/src/glassesText.ts)                                                                                                                                     |
 
 Decisions that make it safe to tap without reading twice:
 
 - **Code computes availability.** The model never sees your calendar and cannot choose a time.
-- **The reply writer never sees the sender's message**, so a message cannot steer what is sent in
-  your name. Every rewrite is checked: no new numbers, dates, links or money words, or the template
-  is used.
-- **Labels are built by code**, so a row always does what it says.
+- **No hidden text.** A drafted reply is the row you read; there is nothing else to send. A message
+  that tries to steer the model can at most suggest short words you would have to choose.
+- **Calendar replies are written by code**, so a row about time always does what it says.
 - **Facts are re-checked at the tap.** A slot that filled up is not offered or booked.
 - **Never twice.** A compare-and-set on the card and an idempotency key guard each send. If
   Telegram gives no answer, Aside says "check Telegram" and does not retry.
@@ -87,7 +89,7 @@ npm run demo:replay
 ```
 
 This starts the real server and engine with sample messages, the plugin, and the official
-simulator. The status line says `REPLAY`; no Telegram, Google, Anthropic or Deepgram call is made.
+simulator. The status line says `REPLAY`; no Telegram, Google, Gemini or Deepgram call is made.
 In the simulator use Up, Down, Click, Long press and the context menu. To see the after-meeting
 flow:
 
@@ -114,7 +116,7 @@ connects their own accounts on the setup page.
       including your own. Any other account gets `Error 403: access_denied`.
    4. **Clients → Create client:** type **Web application**, authorised redirect URI
       `<ASIDE_ORIGIN>/auth/google/callback`. Put the client ID and secret in `.env`.
-4. Optional: `DEEPGRAM_API_KEY` for voice, `ANTHROPIC_API_KEY` for model-written wording.
+4. Optional: `DEEPGRAM_API_KEY` for voice, `GEMINI_API_KEY` (free from Google AI Studio) for drafted replies.
 5. Start it: `npm run demo:live` runs the server (long polling), the plugin and the simulator on
    one computer. For a hosted server see below. A tap in either sends a real message.
 
@@ -189,7 +191,7 @@ Writes `build/aside-1.0.0.ehpk` with that host as the only network permission.
 
 | Command                                | What it checks                                                                    |
 | -------------------------------------- | --------------------------------------------------------------------------------- |
-| `npm test`                             | 213 unit and integration tests against fake Telegram, Google, Claude and Deepgram |
+| `npm test`                             | 217 unit and integration tests against fake Telegram, Google, Gemini and Deepgram |
 | `npm run e2e`                          | 21 checks on the official simulator with real gestures and screenshots            |
 | `npm run lint` and `npm run typecheck` | ESLint, Prettier, strict TypeScript                                               |
 | `npm run check:secrets`                | credential patterns and local `.env` values in tracked files                      |
@@ -202,7 +204,7 @@ Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 
 | Check                                                                       | Status                                                  |
 | --------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Unit and integration tests                                                  | 213 of 213 pass                                         |
+| Unit and integration tests                                                  | 217 of 217 pass                                         |
 | Simulator end-to-end, replay mode                                           | 21 of 21 checks pass                                    |
 | `.ehpk` packaging with Even Hub CLI 0.2.0                                   | passes, minimum app version 2.2.10                      |
 | `npm audit`                                                                 | no known vulnerabilities                                |
@@ -216,7 +218,7 @@ Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 | Deepgram transcription of a synthetic 2.6 s clip, 3 runs, 0.4 to 1.3 s      | verified live                                           |
 | Google client and redirect address accepted by Google                       | verified live                                           |
 | Google Calendar booking with a Meet link                                    | **not yet verified live** (tested against fakes)        |
-| Claude (optional, off)                                                      | **not verified live**                                   |
+| Gemini drafted replies                                                      | **not yet verified live** (tested against fakes)        |
 | Physical G2 and R1 hardware                                                 | **not tested** (simulator only)                         |
 
 One live send is not a sample: no latency or reply-acceptance figures are claimed yet.
@@ -230,14 +232,13 @@ One live send is not a sample: no latency or reply-acceptance figures are claime
 - Logs carry ids, kinds and timings: no message text, tokens or links.
 - `/delete` in the bot, or the setup page, revokes Google access and removes every row. Remove the
   bot in Telegram under Business → Chatbots to finish.
-- Processors: Telegram; Google (free/busy and the events Aside creates); Anthropic (message text,
-  to label intent) and Deepgram (spoken replies) when enabled.
+- Processors: Telegram; Google (free/busy and the events Aside creates); Google Gemini (message text, to label it and draft replies; on the free tier Google may use that text to improve its products) and Deepgram (spoken replies) when enabled.
 - No payments, wallets or autonomous actions.
 
 ## What existed before 23 November
 
 No code. Public libraries and APIs only: Even Hub SDK, pretext, CLI and simulator; Telegram Bot
-API through grammY; Google Calendar; Anthropic SDK; Deepgram; Hono; better-sqlite3; zod; pino;
+API through grammY; Google Calendar; Gemini API; Deepgram; Hono; better-sqlite3; zod; pino;
 Vite; Vitest.
 
 ## Limitations

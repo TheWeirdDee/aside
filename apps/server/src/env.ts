@@ -26,8 +26,8 @@ const schema = z
     TG_WEBHOOK_PATH_SECRET: optional,
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
-    ANTHROPIC_API_KEY: optional,
-    ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
+    GEMINI_API_KEY: optional,
+    GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
     DEEPGRAM_API_KEY: optional,
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info'),
   })

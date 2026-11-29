@@ -10,6 +10,8 @@ const SECRET_KEYS = [
   'caption',
   'transcript',
   'draft',
+  'replies',
+  'suggestions',
   'label',
   'chips',
   'token',

@@ -3,14 +3,13 @@
  * code, word with the model, validate. A deadline guarantees replies appear.
  */
 import { userTimeZone, type AppContext } from '../context.ts';
-import type { CalendarContext, Classification } from '../domain.ts';
+import type { CalendarContext, Classification, PlannedChip } from '../domain.ts';
 import { describeError } from '../log.ts';
 import { publishCard, publishStatus, readCalendar } from '../views.ts';
 import { classifyWithModel } from './classify.ts';
 import { classifyHeuristically } from './heuristics.ts';
-import { planReplies, type DraftChip } from './plan.ts';
+import { planReplies } from './plan.ts';
 import { finalPriority } from './triage.ts';
-import { wordReplies } from './write.ts';
 
 export const ENGINE_DEADLINE = 2_500;
 export const CALENDAR_TIMEOUT = 2_000;
@@ -61,7 +60,7 @@ export async function runEngine(app: AppContext, userId: number, cardId: string)
   const finish = (
     classification: Classification,
     calendar: CalendarContext | null,
-    chips: DraftChip[],
+    chips: PlannedChip[],
     source: 'llm' | 'template',
   ): void => {
     const connection = app.users.connection(card.connectionId);
@@ -69,13 +68,7 @@ export async function runEngine(app: AppContext, userId: number, cardId: string)
       cardId,
       revision,
       {
-        chips: chips.map(({ id, kind, label, text: reply, effect }) => ({
-          id,
-          kind,
-          label,
-          text: reply,
-          effect,
-        })),
+        chips,
         source,
         intent: classification.intent,
         priority: finalPriority(card.priority, vip, classification),
@@ -98,7 +91,7 @@ export async function runEngine(app: AppContext, userId: number, cardId: string)
     app.tasks.run('status', () => publishStatus(app, userId));
   };
 
-  const plan = (c: Classification, calendar: CalendarContext | null): DraftChip[] =>
+  const plan = (c: Classification, calendar: CalendarContext | null): PlannedChip[] =>
     planReplies({
       classification: c,
       calendar,
@@ -140,24 +133,9 @@ export async function runEngine(app: AppContext, userId: number, cardId: string)
       }
     })();
     const [classification, calendar] = await Promise.all([classifyPromise, calendarPromise]);
-    let chips = plan(classification, calendar);
-    let source: 'llm' | 'template' = 'template';
-    const stillDrafting = app.cards.get(userId, cardId);
-    if (app.llm && stillDrafting?.state === 'drafting' && stillDrafting.revision === revision) {
-      try {
-        const worded = await wordReplies(app.llm, {
-          userId,
-          language: classification.language,
-          chips,
-        });
-        chips = worded.chips;
-        source = worded.source;
-        if (worded.rejected.length > 0) log.info({ rejected: worded.rejected }, 'write.rejected');
-      } catch (error) {
-        log.warn({ err: describeError(error) }, 'writer unavailable');
-      }
-    }
-    finish(classification, calendar, chips, source);
+    const chips = plan(classification, calendar);
+    const drafted = chips.some((c) => c.kind === 'suggested');
+    finish(classification, calendar, chips, drafted ? 'llm' : 'template');
   } finally {
     clearTimeout(deadline);
   }

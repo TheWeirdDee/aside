@@ -7,7 +7,7 @@ import type { Db } from './db/db.ts';
 import type { UsersRepo, User } from './db/users.ts';
 import type { GoogleOAuth } from './google/api.ts';
 import type { CalendarService } from './google/calendar.ts';
-import type { LlmPort } from './llm/claude.ts';
+import type { LlmPort } from './llm/port.ts';
 import type { Logger } from './log.ts';
 import { describeError } from './log.ts';
 import type { Bus } from './push/bus.ts';

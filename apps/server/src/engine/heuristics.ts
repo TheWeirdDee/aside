@@ -121,6 +121,7 @@ export function classifyHeuristically(text: string, now: number, tz: string): Cl
       minutes !== null && minutes >= 10 && minutes * MINUTE <= 3 * HOUR ? minutes : null,
     urgency: /\b(urgent|asap|emergency)\b/i.test(text) ? 'high' : 'normal',
     language: 'en',
+    suggestions: [],
     source: 'heuristic',
   };
 }

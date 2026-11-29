@@ -11,12 +11,13 @@ import { findClocks } from '../engine/heuristics.ts';
 import { formatTime } from '../engine/format.ts';
 import { nextFree, overlapsBusy, type SlotQuery } from '../engine/slots.ts';
 import { fromLocal, toLocal } from '../engine/time.ts';
-import { MAX_REPLY_LENGTH } from '../engine/validate.ts';
 import { describeError } from '../log.ts';
 import { readCalendar, timeStyle } from '../views.ts';
 import { NotFound } from './promise.ts';
 
 export const DRAFT_LINES = 3;
+/** What fits on the confirmation screen. */
+const MAX_REPLY_LENGTH = 160;
 
 export class VoiceError extends Error {
   readonly status: 409 | 422 | 502 | 503;

@@ -176,6 +176,16 @@ describe('pages (UX-CARD, PRD 9)', () => {
   });
 });
 
+describe('idle screen', () => {
+  it('shows what is next under the queue state', () => {
+    const state = ready({ queue: [], status: status({ next: 'Next 4pm · Design review' }) });
+    expect(buildPage(state, NOW, false).texts[1]?.content).toBe(
+      'No one waiting.\n\nNext 4pm · Design review',
+    );
+    expectValid(buildPage(state, NOW, false));
+  });
+});
+
 describe('state (FR-CARD-04, FR-MEET-03)', () => {
   it('does not swap the shown card when a more urgent one arrives', () => {
     const next = applyEvent(ready(), {

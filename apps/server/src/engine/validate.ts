@@ -1,62 +1,46 @@
 /**
- * Guards on model-written text (PRD 14.7, P2). A rewrite may change the wording
- * of a planned reply, never its facts, links or meaning. Failure means the
- * deterministic template is sent instead.
+ * Guards on model-drafted replies (P2). A draft is shown on the glasses word for
+ * word and sent exactly as shown, so it must fit one row, and it may not carry
+ * links, figures, dates, money or credentials: those only ever come from code.
  */
-import type { ChipKind } from '@aside/shared';
-import { MEET_TOKEN } from '../domain.ts';
+import { fitListLabel, toGlassesSafe } from '@aside/shared';
 
-export const MAX_REPLY_LENGTH = 160;
+export const MAX_SUGGESTION_LENGTH = 40;
+export const MAX_SUGGESTIONS = 2;
 
-const LINK = /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|ly|app|co|xyz|link)\b|@\w/i;
+const LINK = /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|ly|app|co|xyz|link)\b|@\w|\{\{|\}\}/i;
 const DATE_WORDS =
-  /\b(today|tomorrow|tonight|yesterday|noon|midnight|morning|afternoon|evening|week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|january|february|march|april|june|july|august|september|october|november|december)\b/i;
+  /\b(today|tomorrow|tonight|yesterday|noon|midnight|morning|afternoon|evening|week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december|o'clock)\b/i;
 const MONEY_OR_SECRETS =
-  /[$€£₦¥]|\b(pay|paid|paying|payment|transfer|invoice|wallet|bank|crypto|usdt|btc|eth|password|passcode|otp|pin|code|seed|credit card)\b/i;
-const NEGATION = /\b(no|not|can't|cannot|won't|unable|unfortunately|sorry|afraid)\b/i;
+  /[$€£₦¥]|\b(pay|paid|paying|payment|transfer|invoice|wallet|bank|crypto|usdt|btc|eth|money|password|passcode|otp|pin|code|seed|credit card)\b/i;
 
 export type Rejection =
-  | 'empty'
-  | 'too_long'
-  | 'multiline'
-  | 'link'
-  | 'meet_token'
-  | 'missing_fact'
-  | 'invented_number'
-  | 'invented_date'
-  | 'sensitive'
-  | 'polarity';
+  'empty' | 'does_not_fit' | 'unshowable' | 'link' | 'number' | 'date' | 'sensitive';
 
-export function validateReply(
-  text: string,
-  chip: { kind: ChipKind; required: readonly string[]; template: string },
-): Rejection | null {
+export function checkSuggestion(text: string): Rejection | null {
   const trimmed = text.trim();
   if (!trimmed) return 'empty';
-  if (trimmed.length > MAX_REPLY_LENGTH) return 'too_long';
-  if (/[\r\n]/.test(trimmed)) return 'multiline';
-
-  const tokens = trimmed.split(MEET_TOKEN).length - 1;
-  if (tokens !== (chip.kind === 'accept_book' ? 1 : 0)) return 'meet_token';
-  const withoutToken = trimmed.replaceAll(MEET_TOKEN, ' ');
-  if (LINK.test(withoutToken) || /\{\{|\}\}/.test(withoutToken)) return 'link';
-
-  const lower = trimmed.toLowerCase();
-  if (chip.required.some((fact) => !lower.includes(fact.toLowerCase()))) return 'missing_fact';
-
-  // Strip every fact the template carries; nothing time-like may remain.
-  const zone = /\(([^)]+)\)/.exec(chip.template)?.[1];
-  const facts = [...chip.required, ...(zone ? [`(${zone})`, zone] : [])]
-    .filter((f) => f !== MEET_TOKEN)
-    .sort((a, b) => b.length - a.length);
-  let rest = withoutToken.toLowerCase();
-  for (const fact of facts) rest = rest.replaceAll(fact.toLowerCase(), ' ');
-  if (/\d/.test(rest)) return 'invented_number';
-  if (DATE_WORDS.test(rest)) return 'invented_date';
-  if (MONEY_OR_SECRETS.test(rest)) return 'sensitive';
-
-  const negated = NEGATION.test(rest);
-  if (chip.kind === 'no' && !negated) return 'polarity';
-  if ((chip.kind === 'yes' || chip.kind === 'accept_book') && negated) return 'polarity';
+  // What cannot be drawn exactly cannot be approved by reading it.
+  if (toGlassesSafe(trimmed) !== trimmed) return 'unshowable';
+  if (trimmed.length > MAX_SUGGESTION_LENGTH || fitListLabel(trimmed) !== trimmed) {
+    return 'does_not_fit';
+  }
+  if (LINK.test(trimmed)) return 'link';
+  if (/\d/.test(trimmed)) return 'number';
+  if (DATE_WORDS.test(trimmed)) return 'date';
+  if (MONEY_OR_SECRETS.test(trimmed)) return 'sensitive';
   return null;
+}
+
+/** Normalises model output and keeps the drafts that pass, without repeats. */
+export function acceptSuggestions(drafts: readonly string[]): string[] {
+  const kept: string[] = [];
+  for (const draft of drafts) {
+    // Typographic quotes and dashes are normalised, not treated as a failure.
+    const text = draft.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').trim();
+    const repeat = kept.some((k) => k.toLowerCase() === text.toLowerCase());
+    if (!repeat && checkSuggestion(text) === null) kept.push(text);
+    if (kept.length === MAX_SUGGESTIONS) break;
+  }
+  return kept;
 }

@@ -258,7 +258,7 @@ export function createCalendarApi(fetcher: typeof fetch = fetch): CalendarApi {
         timeMax: new Date(to).toISOString(),
         singleEvents: 'true',
         orderBy: 'startTime',
-        maxResults: '20',
+        maxResults: '50',
       });
       const response = await request(token, `${events}?${query.toString()}`, {
         timeoutMs: 4_000,

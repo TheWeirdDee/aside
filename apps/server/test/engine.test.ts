@@ -19,7 +19,7 @@ import {
 } from '../src/engine/slots.ts';
 import { dayDifference, fromLocal, toLocal } from '../src/engine/time.ts';
 import { byQueueOrder, finalPriority, initialPriority } from '../src/engine/triage.ts';
-import { validateReply } from '../src/engine/validate.ts';
+import { acceptSuggestions, checkSuggestion } from '../src/engine/validate.ts';
 import { at, NOW, TZ } from './helpers.ts';
 
 const query = (over: Partial<SlotQuery> = {}): SlotQuery => ({
@@ -189,6 +189,7 @@ describe('plan matrix (PRD 14.5)', () => {
     intent: Classification['intent'],
     proposed: number[] = [],
     over: Partial<CalendarContext> | null = {},
+    suggestions: string[] = [],
   ) =>
     planReplies({
       classification: {
@@ -197,6 +198,7 @@ describe('plan matrix (PRD 14.5)', () => {
         durationMins: null,
         urgency: 'normal',
         language: 'en',
+        suggestions,
         source: 'llm',
       },
       calendar: over === null ? null : { ...calendar, ...over },
@@ -253,6 +255,34 @@ describe('plan matrix (PRD 14.5)', () => {
     expect(chips[0]?.effect).toMatchObject({ type: 'promise', reminder: false });
   });
 
+  it('puts drafts written for the message in place of generic replies', () => {
+    const drafts = ['Could be. Let me check.', 'What makes you think so?'];
+    const chips = plan('other', [], {}, drafts);
+    expect(kinds(chips)).toEqual(['suggested', 'suggested', 'defer_promise']);
+    // What is shown is exactly what is sent.
+    for (const chip of chips.slice(0, 2)) expect(chip.label).toBe(chip.text);
+    expect(kinds(plan('eta_status', [], {}, drafts))).toEqual([
+      'status',
+      'suggested',
+      'defer_promise',
+    ]);
+    expect(kinds(plan('info_request', [], null, drafts))).toEqual([
+      'suggested',
+      'suggested',
+      'defer_promise',
+    ]);
+  });
+
+  it('answers questions about time only with facts code computed', () => {
+    const drafts = ['Sure, sounds good.'];
+    expect(kinds(plan('schedule_request', [at(15)], {}, drafts))).toEqual([
+      'accept_book',
+      'counter',
+      'defer_promise',
+    ]);
+    expect(kinds(plan('availability_question', [at(16)], {}, drafts))).not.toContain('suggested');
+  });
+
   it('keeps every label within the list limits', () => {
     for (const chip of plan('schedule_request', [at(15, 45, 33)])) {
       expect(new TextEncoder().encode(chip.label).length).toBeLessThanOrEqual(60);
@@ -260,37 +290,30 @@ describe('plan matrix (PRD 14.5)', () => {
   });
 });
 
-describe('reply validator (PRD 14.7, P2)', () => {
-  const book = {
-    kind: 'accept_book' as const,
-    required: ['3pm', '{{MEET_LINK}}'],
-    template: "Yes, 3pm works (WAT). Here's the link: {{MEET_LINK}}",
-  };
-  const ack = { kind: 'ack' as const, required: [], template: 'Got it, thanks.' };
-
-  it('accepts a faithful rewording', () => {
-    expect(validateReply('3pm suits me (WAT). Join here: {{MEET_LINK}}', book)).toBeNull();
-    expect(validateReply('Got it, thank you.', ack)).toBeNull();
+describe('drafted replies (P2)', () => {
+  it('accepts short replies the glasses can show exactly', () => {
+    for (const ok of ['Could be. Let me check.', 'Sounds good, thank you.', "I'll take a look."]) {
+      expect(checkSuggestion(ok), ok).toBeNull();
+    }
   });
 
   it.each([
-    ['3:30pm suits me. {{MEET_LINK}}', 'missing_fact'],
-    ['3pm works, or 4pm. {{MEET_LINK}}', 'invented_number'],
-    ['3pm tomorrow works. {{MEET_LINK}}', 'invented_date'],
-    ['3pm works.', 'meet_token'],
-    ['3pm works {{MEET_LINK}} {{MEET_LINK}}', 'meet_token'],
-    ['3pm works {{MEET_LINK}} http://evil.example', 'link'],
-    ['3pm works {{MEET_LINK}} see evil.com', 'link'],
-    ["Sorry, 3pm doesn't work. {{MEET_LINK}} not now", 'polarity'],
-    ['3pm works, please pay the invoice. {{MEET_LINK}}', 'sensitive'],
+    ['See www.evil.example', 'link'],
+    ['Message @someone', 'link'],
+    ['Meet at 5', 'number'],
+    ['Fine, tomorrow then', 'date'],
+    ['I will pay it', 'sensitive'],
+    ['Here is the password', 'sensitive'],
+    ['Great 👍', 'unshowable'],
+    ['This reply is far too long to be read in one short row', 'does_not_fit'],
+    ['  ', 'empty'],
   ])('rejects "%s"', (text, reason) => {
-    expect(validateReply(text, book)).toBe(reason);
+    expect(checkSuggestion(text)).toBe(reason);
   });
 
-  it('rejects a link outside a booking, long text, line breaks and a flipped "no"', () => {
-    expect(validateReply('{{MEET_LINK}}', ack)).toBe('meet_token');
-    expect(validateReply('a'.repeat(161), ack)).toBe('too_long');
-    expect(validateReply('Got it.\nThanks.', ack)).toBe('multiline');
-    expect(validateReply('Yes, absolutely.', { ...ack, kind: 'no' })).toBe('polarity');
+  it('keeps at most two distinct drafts and straightens quotes', () => {
+    expect(
+      acceptSuggestions(['It\u2019s fine', "it's fine", 'Call 911', 'Noted', 'Extra']),
+    ).toEqual(["It's fine", 'Noted']);
   });
 });

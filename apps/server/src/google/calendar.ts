@@ -44,16 +44,26 @@ export function meetLink(event: CalendarEvent): string | null {
   return data?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri ?? null;
 }
 
-/** The meeting happening now: timed, opaque and not declined (FR-CAL-03). */
-export function currentEvent(events: readonly CalendarEvent[], now: number): CurrentEvent | null {
-  const active = events.flatMap((e) => {
+/** Events that occupy the user: timed, opaque and not declined (FR-CAL-03). */
+function meetings(events: readonly CalendarEvent[]): CurrentEvent[] {
+  return events.flatMap((e) => {
     const start = e.start?.dateTime ? Date.parse(e.start.dateTime) : NaN;
     const end = e.end?.dateTime ? Date.parse(e.end.dateTime) : NaN;
     const declined = e.attendees?.some((a) => a.self && a.responseStatus === 'declined');
-    if (!(start <= now && now < end)) return [];
+    if (Number.isNaN(start) || Number.isNaN(end)) return [];
     if (e.status === 'cancelled' || e.transparency === 'transparent' || declined) return [];
     return [{ title: e.summary ?? null, start, end }];
   });
+}
+
+export function nextEvent(events: readonly CalendarEvent[], now: number): CurrentEvent | null {
+  const later = meetings(events).filter((m) => m.start > now);
+  return later.sort((a, b) => a.start - b.start)[0] ?? null;
+}
+
+/** The meeting happening now. */
+export function currentEvent(events: readonly CalendarEvent[], now: number): CurrentEvent | null {
+  const active = meetings(events).filter((m) => m.start <= now && now < m.end);
   // With overlapping meetings, the user is busy until the last one ends.
   return active.sort((a, b) => b.end - a.end)[0] ?? null;
 }
@@ -139,7 +149,7 @@ export function createCalendarService(deps: {
         return { ...hit.value, now: t, current };
       }
       return withToken(user.id, async (token) => {
-        const listed = await api.list(token, t - 12 * HOUR, t + MINUTE);
+        const listed = await api.list(token, t - 12 * HOUR, t + 12 * HOUR);
         const tz =
           user.prefs.tzOverride ??
           listed.timeZone ??
@@ -153,6 +163,7 @@ export function createCalendarService(deps: {
           now: t,
           busy: mergeIntervals(busy),
           current: currentEvent(listed.items, t),
+          next: nextEvent(listed.items, t),
         };
         cache.set(user.id, { at: t, value });
         return value;

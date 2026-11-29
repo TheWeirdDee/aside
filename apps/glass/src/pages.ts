@@ -322,6 +322,8 @@ function idlePage(state: State, now: number): Page {
     content = 'Telegram is off - reconnect on your phone';
   } else if (state.queue.length > 0) content = `${state.queue.length} waiting · tap to open`;
   else content = 'No one waiting.';
+  const next = state.offlineSince === null ? state.status?.next : null;
+  if (next) content = `${content}\n\n${next}`;
   return textPage(state, 'idle', 'ASIDE', content, now);
 }
 

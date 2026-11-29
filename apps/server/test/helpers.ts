@@ -10,7 +10,7 @@ import type { AppContext } from '../src/context.ts';
 import { MINUTE, type Interval } from '../src/domain.ts';
 import type { CalendarApi, CalendarEvent, GoogleOAuth } from '../src/google/api.ts';
 import { GoogleError } from '../src/google/api.ts';
-import type { LlmPort } from '../src/llm/claude.ts';
+import type { LlmPort } from '../src/llm/port.ts';
 import { createLogger } from '../src/log.ts';
 import type { SttPort } from '../src/stt/deepgram.ts';
 import { TelegramError, type ConnectionInfo, type TelegramPort } from '../src/telegram/port.ts';

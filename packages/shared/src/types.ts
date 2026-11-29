@@ -28,6 +28,8 @@ export const chipKindSchema = z.enum([
   'ack',
   'status',
   'custom',
+  /** A reply drafted by the model; its label is the exact text. */
+  'suggested',
   'later',
   'open_telegram',
   'retry',
@@ -80,6 +82,8 @@ export const statusViewSchema = z.object({
   replay: z.boolean(),
   /** Pre-rendered status line. */
   line: z.string(),
+  /** The next meeting today, pre-rendered; null when there is none. */
+  next: z.string().nullable().optional(),
   /** Set while "Unsend last" is still possible. */
   unsendUntil: z.number().nullable(),
 });

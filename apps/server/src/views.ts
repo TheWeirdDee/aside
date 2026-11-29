@@ -70,7 +70,21 @@ export function timeStyle(app: AppContext, user: User, tz?: string): TimeStyle {
   return { tz: tz ?? userTimeZone(app, user), clock: user.prefs.clock, now: app.now() };
 }
 
-export function statusView(app: AppContext, user: User, meeting: Meeting): StatusView {
+/** "Next 3pm · Design review", without the title when the user hides titles. */
+function nextLine(app: AppContext, user: User, calendar: CalendarContext | null): string | null {
+  const next = calendar?.next;
+  if (!next || next.start <= app.now()) return null;
+  const at = formatTime(next.start, timeStyle(app, user, calendar.tz));
+  const title = user.prefs.hideMeetingTitles ? '' : toGlassesSafe(next.title ?? '');
+  return fitLine(title ? `Next ${at} · ${title}` : `Next meeting ${at}`);
+}
+
+export function statusView(
+  app: AppContext,
+  user: User,
+  meeting: Meeting,
+  calendarContext: CalendarContext | null = null,
+): StatusView {
   const now = app.now();
   const connection = app.users.activeConnection(user.id);
   const telegram = !connection?.enabled ? 'off' : connection.canReply ? 'ok' : 'no_reply_right';
@@ -112,6 +126,7 @@ export function statusView(app: AppContext, user: User, meeting: Meeting): Statu
     calendar,
     replay: app.config.replay,
     line: fitLine(parts.join(' · ')),
+    next: nextLine(app, user, calendarContext),
     unsendUntil,
   };
 }
@@ -132,7 +147,7 @@ export async function refreshStatus(
   const user = app.users.get(userId);
   if (!user) return null;
   const meeting = meetingState(user, calendar, app.now());
-  return { user, status: statusView(app, user, meeting) };
+  return { user, status: statusView(app, user, meeting, calendar) };
 }
 
 export async function publishStatus(app: AppContext, userId: number): Promise<void> {

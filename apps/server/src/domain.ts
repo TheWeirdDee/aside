@@ -64,6 +64,8 @@ export interface CalendarContext {
   /** Merged and sorted, next seven days. */
   busy: Interval[];
   current: CurrentEvent | null;
+  /** The next meeting starting within twelve hours. */
+  next?: CurrentEvent | null;
 }
 
 export interface Classification {
@@ -73,6 +75,8 @@ export interface Classification {
   durationMins: number | null;
   urgency: Priority;
   language: string;
+  /** Replies drafted by the model and checked by code; empty without a model. */
+  suggestions: string[];
   source: 'llm' | 'heuristic';
 }
 

@@ -4,7 +4,7 @@ import { createApp } from './app.ts';
 import { buildContext } from './build.ts';
 import { ConfigError, parseEnv } from './env.ts';
 import { createCalendarApi, createGoogleOAuth } from './google/api.ts';
-import { createClaude } from './llm/claude.ts';
+import { createGemini } from './llm/gemini.ts';
 import { createLogger, describeError } from './log.ts';
 import { recover, startScheduler } from './scheduler.ts';
 import { listen } from './serve.ts';
@@ -51,15 +51,15 @@ async function main(): Promise<void> {
             redirectUri: `${env.ASIDE_ORIGIN}/auth/google/callback`,
           })
         : null,
-      llm: env.ANTHROPIC_API_KEY
-        ? createClaude({ apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL, now: Date.now })
+      llm: env.GEMINI_API_KEY
+        ? createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, now: Date.now })
         : null,
       stt: env.DEEPGRAM_API_KEY ? createDeepgram(env.DEEPGRAM_API_KEY) : null,
     },
   });
 
   if (!googleReady) log.warn('GOOGLE_CLIENT_ID/SECRET missing: calendar features are off');
-  if (!env.ANTHROPIC_API_KEY) log.warn('ANTHROPIC_API_KEY missing: replies use templates');
+  if (!env.GEMINI_API_KEY) log.warn('GEMINI_API_KEY missing: replies use templates');
   if (!env.DEEPGRAM_API_KEY) log.warn('DEEPGRAM_API_KEY missing: voice is off');
 
   recover(app);
