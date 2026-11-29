@@ -1,1 +1,188 @@
-# aside
+# Aside
+
+**Answer Telegram mid-meeting with one tap.** Aside shows a Telegram direct message on Even
+Realities G2 glasses with up to three replies built from your calendar. One tap sends the reply
+from your own account, books the call with a Meet link when asked, and turns "I'll get back to you"
+into a reminder.
+
+![The loop in the official simulator, sample data](docs/screens/loop.gif)
+
+_Official Even Hub simulator in replay mode: sample messages, sample calendar, nothing sent._
+
+Heads Up hackathon (Even Realities × TVM Ventures × Daos Hub) · Messaging & News, and AI
+Assistants & Work.
+
+## The problem
+
+The G2 can show a phone notification but cannot answer it. In a meeting, answering means taking the
+phone out or dictating aloud, so the sender waits. Aside is for founders, business development
+leads and investors who run work on Telegram and spend much of the day in calls.
+
+## On the glasses
+
+| Card                           | Sent                                 | After the meeting                  |
+| ------------------------------ | ------------------------------------ | ---------------------------------- |
+| ![card](docs/screens/card.png) | ![sent](docs/screens/sent.png)       | ![digest](docs/screens/digest.png) |
+| **Busy time**                  | **Promise due**                      | **Voice draft**                    |
+| ![busy](docs/screens/busy.png) | ![promise](docs/screens/promise.png) | ![voice](docs/screens/voice.png)   |
+
+- One card at a time: who, what they want, the message, three replies and `Later`.
+- Swipe to choose, tap to send. Every action ends in a confirmation that says what happened.
+- Hold to speak a short reply. You see the exact text before it can be sent.
+- Context menu: mark read, mute for an hour, VIP, unsend (2 minutes), speak, meeting mode.
+- Low-priority messages wait until the meeting ends, then appear in a digest with due promises.
+
+## How it works
+
+**Claude words it. Code decides the facts. You send it.**
+
+```mermaid
+flowchart LR
+  TG[Telegram Business] -- webhook --> S[Aside server]
+  S -- free/busy, events, Meet --> G[Google Calendar]
+  S -- intent, wording --> C[Claude]
+  S -- speech to text --> D[Deepgram]
+  S -- push over SSE or long poll --> P[Plugin in the Even app]
+  P <--> Gl[Even G2 and R1]
+  P -- one tap --> S
+  S -- sendMessage as you --> TG
+```
+
+| Capability                                                  | Service                               | Code                                                                                                                        |
+| ----------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Receive chosen chats, reply as the owner, mark read, unsend | Telegram Bot API, Business connection | [telegram/](apps/server/src/telegram), [actions/](apps/server/src/actions)                                                  |
+| Free/busy, current meeting, booking with Meet, reminders    | Google Calendar v3                    | [google/](apps/server/src/google)                                                                                           |
+| Slots, reply plan, validation, templates                    | Plain code                            | [engine/](apps/server/src/engine)                                                                                           |
+| Intent and wording                                          | Claude Haiku 5.5, schema-constrained  | [llm/](apps/server/src/llm), [classify.ts](apps/server/src/engine/classify.ts), [write.ts](apps/server/src/engine/write.ts) |
+| Push-to-talk                                                | Even Hub microphone, Deepgram nova-3  | [audio.ts](apps/glass/src/audio.ts), [voice.ts](apps/server/src/actions/voice.ts)                                           |
+| Glasses screens, input, context menu                        | Even Hub SDK 0.0.16                   | [pages.ts](apps/glass/src/pages.ts), [controller.ts](apps/glass/src/controller.ts)                                          |
+| Text fitting                                                | `@evenrealities/pretext`              | [glassesText.ts](packages/shared/src/glassesText.ts)                                                                        |
+
+Decisions that make it safe to tap without reading twice:
+
+- **Code computes availability.** The model never sees your calendar and cannot choose a time.
+- **The reply writer never sees the sender's message**, so a message cannot steer what is sent in
+  your name. Every rewrite is checked: no new numbers, dates, links or money words, or the template
+  is used.
+- **Labels are built by code**, so a row always does what it says.
+- **Facts are re-checked at the tap.** A slot that filled up is not offered or booked.
+- **Never twice.** A compare-and-set on the card and an idempotency key guard each send. If
+  Telegram gives no answer, Aside says "check Telegram" and does not retry.
+- **Degrades honestly.** No model: deterministic templates. No calendar: no claims about time. No
+  speech service: one-tap replies still work.
+
+## Try it in two minutes (no accounts or keys)
+
+Needs Node 22.18 or newer. The simulator runs on Windows, macOS and Linux with a display.
+
+```bash
+git clone https://github.com/TheWeirdDee/aside && cd aside
+npm ci
+npm run demo:replay
+```
+
+This starts the real server and engine with sample messages, the plugin, and the official
+simulator. The status line says `REPLAY`; no Telegram, Google, Anthropic or Deepgram call is made.
+In the simulator use Up, Down, Click, Long press and the context menu. To see the after-meeting
+flow:
+
+```bash
+curl -X POST http://localhost:8787/v1/replay/end-meeting
+```
+
+## Run it for real
+
+1. `cp .env.example .env` and fill it in (see the comments there).
+2. **Telegram.** In [@BotFather](https://t.me/BotFather) create a bot and enable Business Mode. Put
+   the token and username in `.env`.
+3. **Google.** Create a project, enable the Google Calendar API, set the consent screen to External
+   and Testing, add yourself as a test user, and create a _Web application_ OAuth client with
+   redirect URI `<ASIDE_ORIGIN>/auth/google/callback`. Apps in Testing get refresh tokens that
+   expire after 7 days.
+4. Optional: `ANTHROPIC_API_KEY` and `DEEPGRAM_API_KEY`.
+5. `npm run demo:live` starts the server (long polling), the plugin and the simulator on one
+   computer. A tap there sends a real message.
+6. Send `/setup` to your bot and open the link. It walks through:
+   - **Telegram:** Settings → Telegram Business → Chatbots → add your bot → choose selected chats
+     → allow _Reply to messages_ (required). _Mark messages as read_ and _Delete sent messages_
+     (for unsend) are optional.
+   - **Google Calendar:** a separate sign-in with two scopes.
+   - **Glasses:** type the six-character code shown on the display.
+
+### On a server
+
+Requires HTTPS. Set `NODE_ENV=production`, `TG_UPDATE_MODE=webhook`, the two webhook secrets, then
+use [deploy/aside.service](deploy/aside.service), [deploy/Caddyfile](deploy/Caddyfile) and
+[deploy/backup.sh](deploy/backup.sh), and register the webhook:
+
+```bash
+npm ci --omit=dev
+node --env-file=.env scripts/webhook.ts set
+curl https://your.host/healthz
+```
+
+### Package for the glasses
+
+```bash
+npm run pack:ehpk -- --origin https://your.host
+```
+
+Writes `build/aside-1.0.0.ehpk` with that host as the only network permission.
+
+## Verify
+
+| Command                                | What it checks                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `npm test`                             | 201 unit and integration tests against fake Telegram, Google, Claude and Deepgram |
+| `npm run e2e`                          | 21 checks on the official simulator with real gestures and screenshots            |
+| `npm run lint` and `npm run typecheck` | ESLint, Prettier, strict TypeScript                                               |
+| `npm run check:secrets`                | credential patterns and local `.env` values in tracked files                      |
+| `git config core.hooksPath .githooks`  | runs the secret check before every commit                                         |
+
+## Results
+
+Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
+
+| Check                                       | Status                                           |
+| ------------------------------------------- | ------------------------------------------------ |
+| Unit and integration tests                  | 201 of 201 pass                                  |
+| Simulator end-to-end, replay mode           | 21 of 21 checks pass                             |
+| `.ehpk` packaging with Even Hub CLI 0.2.0   | passes, minimum app version 2.2.10               |
+| `npm audit`                                 | no known vulnerabilities                         |
+| Telegram bot reachable, Business Mode on    | verified live (`getMe`)                          |
+| Telegram message in, reply out as the owner | **not yet verified live**                        |
+| Google Calendar, Meet, Claude, Deepgram     | **not yet verified live** (tested against fakes) |
+| Physical G2 and R1 hardware                 | **not tested** (simulator only)                  |
+
+No latency or reply-acceptance figures are published because no live sample has been collected.
+
+## Privacy and safety
+
+- Only the chats you select in Telegram reach Aside. Muted chats make no cards.
+- Message text, drafts and push payloads are encrypted with AES-256-GCM and deleted within 24
+  hours. Audio is never stored.
+- Device tokens, setup links and pairing codes are stored only as hashes. Links work once.
+- Logs carry ids, kinds and timings: no message text, tokens or links.
+- `/delete` in the bot, or the setup page, revokes Google access and removes every row. Remove the
+  bot in Telegram under Business → Chatbots to finish.
+- Processors: Telegram; Google (free/busy and the events Aside creates); Anthropic (message text,
+  to label intent) and Deepgram (spoken replies) when enabled.
+- No payments, wallets or autonomous actions.
+
+## What existed before 23 November
+
+No code. Public libraries and APIs only: Even Hub SDK, pretext, CLI and simulator; Telegram Bot
+API through grammY; Google Calendar; Anthropic SDK; Deepgram; Hono; better-sqlite3; zod; pino;
+Vite; Vitest.
+
+## Limitations
+
+Aside is a session app: it shows cards only while open on the glasses (promises also become
+calendar reminders). Telegram Business covers private chats, and replies only to chats active in the
+last 24 hours. Replies are drafted in English when the model is unavailable. The server is a single
+process with SQLite. Opening the setup link from inside the Even app WebView is unverified, so the
+address is also shown as text.
+
+## Licence
+
+[MIT](LICENSE)
