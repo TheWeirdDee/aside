@@ -175,7 +175,10 @@ Measured on 29 November 2026, Windows 11, Node 24, simulator 0.9.5.
 | Business connection delivered, with reply, read and delete rights stored | verified live                                    |
 | Real incoming messages from a selected chat drafted into cards           | verified live                                    |
 | Reply sent from a tap and received as from the owner                     | **not yet verified live**                        |
-| Google Calendar, Meet, Claude, Deepgram                                  | **not yet verified live** (tested against fakes) |
+| Deepgram transcription of a synthetic 2.6 s clip, 3 runs, 0.4 to 1.3 s   | verified live                                    |
+| Google client and redirect address accepted by Google                    | verified live                                    |
+| Google Calendar reads, booking and Meet                                  | **not yet verified live** (tested against fakes) |
+| Claude (optional, off)                                                   | **not verified live**                            |
 | Physical G2 and R1 hardware                                              | **not tested** (simulator only)                  |
 
 No latency or reply-acceptance figures are published because no live sample has been collected.
