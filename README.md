@@ -97,22 +97,52 @@ curl -X POST http://localhost:8787/v1/replay/end-meeting
 
 ## Run it for real
 
+There are two jobs: whoever **runs the server** configures the services once, and each **user**
+connects their own accounts on the setup page.
+
+### 1. Server owner, once
+
 1. `cp .env.example .env` and fill it in (see the comments there).
 2. **Telegram.** In [@BotFather](https://t.me/BotFather) create a bot and enable Business Mode. Put
    the token and username in `.env`.
-3. **Google.** Create a project, enable the Google Calendar API, set the consent screen to External
-   and Testing, add yourself as a test user, and create a _Web application_ OAuth client with
-   redirect URI `<ASIDE_ORIGIN>/auth/google/callback`. Apps in Testing get refresh tokens that
-   expire after 7 days.
-4. Optional: `ANTHROPIC_API_KEY` and `DEEPGRAM_API_KEY`.
-5. `npm run demo:live` starts the server (long polling), the plugin and the simulator on one
-   computer. A tap there sends a real message.
-6. Send `/setup` to your bot and open the link. It walks through:
-   - **Telegram:** Settings → Telegram Business → Chatbots → add your bot → choose selected chats
-     → allow _Reply to messages_ (required). _Mark messages as read_ and _Delete sent messages_
-     (for unsend) are optional.
-   - **Google Calendar:** a separate sign-in with two scopes.
-   - **Glasses:** type the six-character code shown on the display.
+3. **Google** (free for this use; no payment is needed to enable the Calendar API). In Google Cloud
+   Console:
+   1. **APIs & Services → Library:** enable **Google Calendar API**.
+   2. **Google Auth Platform → Branding / Audience:** user type **External**, publishing status
+      **Testing**.
+   3. **Audience → Test users → Add users:** add every Gmail that will connect a calendar,
+      including your own. Any other account gets `Error 403: access_denied`.
+   4. **Clients → Create client:** type **Web application**, authorised redirect URI
+      `<ASIDE_ORIGIN>/auth/google/callback`. Put the client ID and secret in `.env`.
+4. Optional: `DEEPGRAM_API_KEY` for voice, `ANTHROPIC_API_KEY` for model-written wording.
+5. Start it: `npm run demo:live` runs the server (long polling), the plugin and the simulator on
+   one computer. For a hosted server see below. A tap in either sends a real message.
+
+### 2. Each user
+
+1. Send `/setup` to the bot and open the link. It works once and expires after 15 minutes.
+2. **Telegram:** Settings → Telegram Business → Chatbots → add the bot → choose selected chats →
+   allow _Reply to messages_ (required). _Mark messages as read_ and _Delete sent messages_ (for
+   unsend) are optional.
+3. **Google Calendar:** a separate sign-in. If Google says the app is not verified, choose
+   _Continue_; tick both calendar permissions.
+4. **Pair the glasses:** open Aside on the G2 (in the simulator, the **Glasses Display** window)
+   and type its six-character code into the setup page.
+5. **Test:** message yourself from a second account in a selected chat, then tap a reply. Check that
+   it arrives from your account.
+
+### Troubleshooting
+
+| You see                                      | Cause and fix                                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Error 403: access_denied`, "Access blocked" | Your Gmail is not a test user. Server owner: Audience → Test users → Add users                                                              |
+| `redirect_uri_mismatch`                      | The OAuth client's redirect URI must equal `<ASIDE_ORIGIN>/auth/google/callback` exactly                                                    |
+| Telegram "Not connected" on the setup page   | A new server learns the connection from Telegram's next update: send a message to a selected chat, or remove and add the bot under Chatbots |
+| "Setup link expired"                         | Send `/setup` again                                                                                                                         |
+| Pairing code rejected                        | Codes last 10 minutes; use the one on screen now                                                                                            |
+| No card appears                              | The chat must be one you selected, not muted, and the message under 24 hours old                                                            |
+| Replies have no times                        | Google Calendar is not connected                                                                                                            |
+| Telegram does not link a `localhost` address | Use the **Copy setup link** button and open it on the same computer                                                                         |
 
 ### On a server
 
@@ -137,6 +167,12 @@ curl https://your.host/healthz
    `railway run -- node scripts/webhook.ts set`.
 
 Run one replica: the database and rate limits live in the process.
+
+Set the start command to `node apps/server/src/index.ts` (on Railway, the variable
+`RAILPACK_START_CMD`). Starting through `npm` makes every normal replacement look like a crash.
+
+The hosted server above uses Google testing mode, so only listed test users can connect a
+calendar there. To try Aside without accounts, use replay mode.
 
 To drive the simulator against a deployed server:
 `npm run demo:live -- --origin https://your.host`

@@ -270,6 +270,32 @@ details[open] .num {
   margin-bottom: 6px;
 }
 
+.help {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.help h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.help dl {
+  margin: 0 0 12px;
+}
+
+.help dt {
+  font-weight: 600;
+}
+
+.help dd {
+  margin: 0 0 12px;
+  color: var(--dim);
+}
+
 .rows,
 .plain {
   margin: 0 0 12px;

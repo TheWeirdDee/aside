@@ -48,7 +48,8 @@
             <h2>You're set up</h2>
             <p>
               Open Aside on your glasses before your next meeting. To try it now, send yourself a
-              message from another Telegram account in one of the chats you chose.
+              message from another Telegram account in one of the chats you chose. When the card
+              appears, tapping a reply sends it from your account.
             </p>
           </section>
 
@@ -110,6 +111,26 @@
                   <button id="google-disconnect" type="button" class="quiet" hidden>
                     Disconnect calendar
                   </button>
+                  <div id="calendar-help" class="help" hidden>
+                    <h3>What Google will show you</h3>
+                    <dl>
+                      <dt>“Access blocked” or “Error 403: access_denied”</dt>
+                      <dd>
+                        This app is in Google's testing mode, so only listed accounts can sign in.
+                        Whoever runs this server must add your Gmail in Google Cloud Console under
+                        <strong>Google Auth Platform → Audience → Test users</strong>. Then connect
+                        again.
+                      </dd>
+                      <dt>“Google hasn't verified this app”</dt>
+                      <dd>
+                        Expected in testing mode. If you trust this server, choose
+                        <strong>Continue</strong>.
+                      </dd>
+                      <dt>Permission checkboxes</dt>
+                      <dd>Tick <strong>both</strong> calendar permissions.</dd>
+                    </dl>
+                    <p class="dim">In testing mode Google asks you to reconnect after 7 days.</p>
+                  </div>
                 </div>
               </details>
             </li>
@@ -125,7 +146,15 @@
                   <span class="pill" data-state="glasses"></span>
                 </summary>
                 <div class="body">
-                  <p>Open Aside on your Even G2. It shows a six-character code.</p>
+                  <p>
+                    Pairing links your glasses to this account. Open Aside on your Even G2: it shows
+                    a six-character code.
+                  </p>
+                  <p class="dim">
+                    Using the Even Hub simulator? The code is in the window titled
+                    <strong>Glasses Display</strong>. Codes renew every 10 minutes, so type the one
+                    on screen now.
+                  </p>
                   <form id="pair-form" novalidate>
                     <label for="code">Pairing code</label>
                     <div class="row">

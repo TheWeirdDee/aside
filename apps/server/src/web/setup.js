@@ -144,6 +144,7 @@ function renderCalendar(s) {
   el('in-app').hidden = !(available && !connected && inApp);
   el('google-connect').hidden = !(available && !connected && !inApp);
   el('google-disconnect').hidden = !connected;
+  el('calendar-help').hidden = !(available && !connected);
   show('calendar-zone', connected && timeZone ? `Calendar time zone: ${timeZone}` : '');
 }
 
