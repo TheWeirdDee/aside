@@ -10,7 +10,7 @@ import {
 import { ApiFailure, type Api } from '../src/net/api.ts';
 import type { StreamHandlers } from '../src/net/stream.ts';
 import { MENU, type Page } from '../src/pages.ts';
-import { createRenderer } from '../src/renderer.ts';
+import { createRenderer, RECOVER_AFTER } from '../src/renderer.ts';
 import { card, NOW, sentResult, snapshot, status } from './fixtures.ts';
 
 function fakeGlasses() {
@@ -285,6 +285,33 @@ describe('renderer', () => {
     await renderer.render(page('two'));
     await renderer.render(page('two', ['b']));
     expect(g.log).toEqual(['create', 'text:hdr:two', 'rebuild']);
+  });
+
+  it('opens the page again after the glasses closed it', async () => {
+    const g = fakeGlasses();
+    let closed = false;
+    const glasses: Glasses = {
+      ...g.glasses,
+      create: async (p) => {
+        closed = false;
+        return g.glasses.create(p);
+      },
+      rebuild: async (p) => (closed ? false : g.glasses.rebuild(p)),
+      updateText: async (b) => (closed ? false : g.glasses.updateText(b)),
+    };
+    let time = 0;
+    const renderer = createRenderer(glasses, { now: () => time, onError: () => {} });
+    await renderer.render(page('one'));
+    closed = true;
+    await renderer.render(page('two'));
+    expect(renderer.shown()).toBeNull();
+    // Too soon: a dialog may still be on screen.
+    await renderer.render(page('three'));
+    expect(g.log).toEqual(['create']);
+    time = RECOVER_AFTER;
+    await renderer.render(page('four'));
+    expect(g.log).toEqual(['create', 'create']);
+    expect(renderer.shown()?.page.texts[0]?.content).toBe('four');
   });
 
   it('draws only the newest of several queued pages', async () => {

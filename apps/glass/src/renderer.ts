@@ -7,6 +7,8 @@ import type { Glasses } from './bridge.ts';
 import type { Page } from './pages.ts';
 
 const RETRY_MS = 300;
+/** How long draws must keep failing before the page is taken to be gone. */
+export const RECOVER_AFTER = 5_000;
 
 export function layoutSignature(page: Page): string {
   return JSON.stringify([
@@ -33,16 +35,31 @@ export function createRenderer(
   let next: Page | null = null;
   let running: Promise<void> | null = null;
 
+  /** When drawing started to fail; null while it works. */
+  let failingSince: number | null = null;
+
+  const start = async (page: Page): Promise<boolean> => {
+    created = await glasses.create(page);
+    // A reloaded WebView finds the startup page already there.
+    if (!created) created = await glasses.rebuild(page);
+    return created;
+  };
+
   const redraw = async (page: Page): Promise<boolean> => {
-    if (!created) {
-      created = await glasses.create(page);
-      // A reloaded WebView finds the startup page already there.
-      if (!created) created = await glasses.rebuild(page);
-      return created;
-    }
+    if (!created) return start(page);
     if (await glasses.rebuild(page)) return true;
     await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
-    return glasses.rebuild(page);
+    if (await glasses.rebuild(page)) return true;
+    // The page was closed under us (the exit dialog can do this): open it again.
+    // The wait leaves a dialog that is still being read alone.
+    const gone = failingSince !== null && options.now() - failingSince >= RECOVER_AFTER;
+    return gone ? start(page) : false;
+  };
+
+  /** Forget the page, so no tap is resolved against it and it is drawn again. */
+  const lost = (): void => {
+    shown = null;
+    failingSince ??= options.now();
   };
 
   const apply = async (page: Page): Promise<void> => {
@@ -50,13 +67,18 @@ export function createRenderer(
     if (previous && layoutSignature(previous.page) === layoutSignature(page)) {
       for (const block of page.texts) {
         const old = previous.page.texts.find((t) => t.id === block.id);
-        if (old?.content !== block.content && !(await glasses.updateText(block))) return;
+        if (old?.content !== block.content && !(await glasses.updateText(block))) return lost();
       }
       shown = { page, since: previous.since };
       return;
     }
-    if (await redraw(page)) shown = { page, since: options.now() };
-    else options.onError(new Error('page was rejected by the glasses'));
+    if (await redraw(page)) {
+      failingSince = null;
+      shown = { page, since: options.now() };
+    } else {
+      lost();
+      options.onError(new Error('page was rejected by the glasses'));
+    }
   };
 
   const drain = async (): Promise<void> => {
