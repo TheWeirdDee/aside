@@ -1,11 +1,17 @@
 /** Long polling for local development, where Telegram cannot reach a webhook. */
 import { GrammyError, type Api } from 'grammy';
+import { createApi } from './port.ts';
 import type { AppContext } from '../context.ts';
 import { describeError } from '../log.ts';
 import { ALLOWED_UPDATES, processUpdate } from './updates.ts';
 
 const POLL_SECONDS = 25;
 const MAX_ATTEMPTS = 3;
+
+/** The client must outlast the long poll, or every quiet poll fails as a network error. */
+export function createPollingApi(token: string): Api {
+  return createApi(token, POLL_SECONDS + 15);
+}
 
 export interface Poller {
   stop(): Promise<void>;

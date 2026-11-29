@@ -10,7 +10,7 @@ import { recover, startScheduler } from './scheduler.ts';
 import { listen } from './serve.ts';
 import { createDeepgram } from './stt/deepgram.ts';
 import { BOT_COMMANDS } from './telegram/notices.ts';
-import { startPolling, type Poller } from './telegram/polling.ts';
+import { createPollingApi, startPolling, type Poller } from './telegram/polling.ts';
 import { createApi, createTelegram } from './telegram/port.ts';
 
 const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
@@ -74,7 +74,7 @@ async function main(): Promise<void> {
         'A webhook is registered for this bot. Remove it with: node --env-file=.env scripts/webhook.ts delete',
       );
     }
-    poller = startPolling(app, api);
+    poller = startPolling(app, createPollingApi(env.TG_BOT_TOKEN));
     log.info('receiving Telegram updates by long polling');
   }
   app.tasks.run('commands', () => api.setMyCommands(BOT_COMMANDS));

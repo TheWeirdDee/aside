@@ -1,11 +1,16 @@
 import { Api } from 'grammy';
 import type { Update } from 'grammy/types';
 import { describe, expect, it, vi } from 'vitest';
-import { startPolling } from '../src/telegram/polling.ts';
+import { createPollingApi, startPolling } from '../src/telegram/polling.ts';
 import { ALLOWED_UPDATES } from '../src/telegram/updates.ts';
 import { setup } from './helpers.ts';
 
 describe('long polling', () => {
+  it('waits longer than Telegram holds the request', () => {
+    const api = createPollingApi('1:token');
+    expect(api.options?.timeoutSeconds).toBeGreaterThan(25);
+  });
+
   it('processes updates in order, acknowledges them and reports health', async () => {
     const h = setup();
     const requests: Array<{ offset: number; timeout: number; allowed_updates: string[] }> = [];
