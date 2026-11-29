@@ -36,13 +36,16 @@ leads and investors who run work on Telegram and spend much of the day in calls.
 
 ## How it works
 
-**Claude words it. Code decides the facts. You send it.**
+**Code decides the facts. You send it.**
+
+Replies come from plain rules and templates. A language model (Claude) is an optional add-on for
+understanding and wording; it is **off on the hosted server** and has not been tested live.
 
 ```mermaid
 flowchart LR
   TG[Telegram Business] -- webhook --> S[Aside server]
   S -- free/busy, events, Meet --> G[Google Calendar]
-  S -- intent, wording --> C[Claude]
+  S -. optional: intent, wording .-> C[Claude]
   S -- speech to text --> D[Deepgram]
   S -- push over SSE or long poll --> P[Plugin in the Even app]
   P <--> Gl[Even G2 and R1]
@@ -50,15 +53,15 @@ flowchart LR
   S -- sendMessage as you --> TG
 ```
 
-| Capability                                                  | Service                               | Code                                                                                                                        |
-| ----------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Receive chosen chats, reply as the owner, mark read, unsend | Telegram Bot API, Business connection | [telegram/](apps/server/src/telegram), [actions/](apps/server/src/actions)                                                  |
-| Free/busy, current meeting, booking with Meet, reminders    | Google Calendar v3                    | [google/](apps/server/src/google)                                                                                           |
-| Slots, reply plan, validation, templates                    | Plain code                            | [engine/](apps/server/src/engine)                                                                                           |
-| Intent and wording                                          | Claude Haiku 5.5, schema-constrained  | [llm/](apps/server/src/llm), [classify.ts](apps/server/src/engine/classify.ts), [write.ts](apps/server/src/engine/write.ts) |
-| Push-to-talk                                                | Even Hub microphone, Deepgram nova-3  | [audio.ts](apps/glass/src/audio.ts), [voice.ts](apps/server/src/actions/voice.ts)                                           |
-| Glasses screens, input, context menu                        | Even Hub SDK 0.0.16                   | [pages.ts](apps/glass/src/pages.ts), [controller.ts](apps/glass/src/controller.ts)                                          |
-| Text fitting                                                | `@evenrealities/pretext`              | [glassesText.ts](packages/shared/src/glassesText.ts)                                                                        |
+| Capability                                                  | Service                                          | Code                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Receive chosen chats, reply as the owner, mark read, unsend | Telegram Bot API, Business connection            | [telegram/](apps/server/src/telegram), [actions/](apps/server/src/actions)                                                                                                                                                              |
+| Free/busy, current meeting, booking with Meet, reminders    | Google Calendar v3                               | [google/](apps/server/src/google)                                                                                                                                                                                                       |
+| Slots, reply plan, validation, templates                    | Plain code                                       | [engine/](apps/server/src/engine)                                                                                                                                                                                                       |
+| Intent and wording                                          | Rules and templates; optionally Claude Haiku 5.5 | [heuristics.ts](apps/server/src/engine/heuristics.ts), [templates.ts](apps/server/src/engine/templates.ts), [llm/](apps/server/src/llm), [classify.ts](apps/server/src/engine/classify.ts), [write.ts](apps/server/src/engine/write.ts) |
+| Push-to-talk                                                | Even Hub microphone, Deepgram nova-3             | [audio.ts](apps/glass/src/audio.ts), [voice.ts](apps/server/src/actions/voice.ts)                                                                                                                                                       |
+| Glasses screens, input, context menu                        | Even Hub SDK 0.0.16                              | [pages.ts](apps/glass/src/pages.ts), [controller.ts](apps/glass/src/controller.ts)                                                                                                                                                      |
+| Text fitting                                                | `@evenrealities/pretext`                         | [glassesText.ts](packages/shared/src/glassesText.ts)                                                                                                                                                                                    |
 
 Decisions that make it safe to tap without reading twice:
 
