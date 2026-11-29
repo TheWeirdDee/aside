@@ -9,6 +9,8 @@ into a reminder.
 
 _Official Even Hub simulator in replay mode: sample messages, sample calendar, nothing sent._
 
+**Demo video:** <https://youtu.be/-ck6_wm5Z74>
+
 Server: <https://aside-production-f9f24ed3.up.railway.app> ([health](https://aside-production-f9f24ed3.up.railway.app/healthz))
 
 Heads Up hackathon (Even Realities × TVM Ventures × Daos Hub) · Messaging & News, and AI
