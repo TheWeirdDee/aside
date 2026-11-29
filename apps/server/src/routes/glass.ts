@@ -16,7 +16,7 @@ import type { AppContext } from '../context.ts';
 import type { Device } from '../db/auth.ts';
 import type { User } from '../db/users.ts';
 import { MINUTE } from '../domain.ts';
-import { snapshot } from '../views.ts';
+import { refreshStatus, snapshot } from '../views.ts';
 import { ApiError, rateLimiter, readJson } from './http.ts';
 
 type Env = { Variables: { user: User; device: Device } };
@@ -153,6 +153,12 @@ export function glassRoutes(app: AppContext): Hono {
       const abort = new AbortController();
       stream.onAbort(() => abort.abort());
       await stream.writeSSE({ event: 'ping', data: '{}' });
+      // A reconnecting device gets the present status even if nothing changed since.
+      // The frame has no id, so the cursor is unaffected.
+      const fresh = await refreshStatus(app, user.id);
+      if (fresh) {
+        await stream.writeSSE({ event: 'status.update', data: JSON.stringify(fresh.status) });
+      }
       while (!abort.signal.aborted && !app.bus.closed) {
         const wake = nextWake(app, user.id, PING_MS, abort.signal);
         const events = app.bus.after(user.id, cursor);

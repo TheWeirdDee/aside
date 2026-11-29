@@ -257,6 +257,8 @@ describe('push (PRD 13)', () => {
     expect(text).toContain('event: ping');
     expect(text).not.toContain(`id: ${cursor}\n`);
     expect(text).toContain('event: card.upsert');
+    // The present status arrives on connect, without moving the cursor.
+    expect(text).toContain('event: ping\ndata: {}\n\nevent: status.update\n');
     await reader.cancel();
     h.app.bus.close();
   });

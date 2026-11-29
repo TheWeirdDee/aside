@@ -139,6 +139,8 @@ export function recover(app: AppContext): void {
   for (const card of app.cards.stuck(['drafting'])) {
     app.tasks.run('engine', () => runEngine(app, card.userId, card.id));
   }
+  // Waiting replies were computed before the restart; compute them again.
+  for (const card of app.cards.stuck(['ready'])) redraftCard(app, card.userId, card.id);
 }
 
 export function startScheduler(app: AppContext): () => void {
