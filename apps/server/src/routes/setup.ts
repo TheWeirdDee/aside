@@ -14,7 +14,7 @@ import { MINUTE, prefsSchema } from '../domain.ts';
 import { redraftReadyCards } from '../engine/pipeline.ts';
 import { SCOPES } from '../google/api.ts';
 import { describeError } from '../log.ts';
-import { publishStatus } from '../views.ts';
+import { publishStatus, visibleQueue } from '../views.ts';
 import { clientAddress } from './glass.ts';
 import { ApiError, rateLimiter, readJson } from './http.ts';
 
@@ -39,7 +39,6 @@ export function setupRoutes(app: AppContext): Hono {
     html: asset('setup.html'),
     js: asset('setup.js'),
     css: asset('styles.css'),
-    card: new Uint8Array(readFileSync(new URL('../web/card.png', import.meta.url))),
   };
 
   root.get('/', (c) => c.redirect('/setup'));
@@ -70,8 +69,6 @@ export function setupRoutes(app: AppContext): Hono {
   root.get('/setup/styles.css', (c) =>
     c.body(files.css, 200, { 'Content-Type': 'text/css; charset=utf-8' }),
   );
-
-  root.get('/setup/card.png', (c) => c.body(files.card, 200, { 'Content-Type': 'image/png' }));
 
   const session = createMiddleware<Env>(async (c, next) => {
     const id = getCookie(c, SESSION_COOKIE);
@@ -114,6 +111,7 @@ export function setupRoutes(app: AppContext): Hono {
         timeZone: app.users.google(user.id)?.calendarTz ?? null,
       },
       voice: { available: app.stt !== null },
+      waiting: visibleQueue(app, user).queue.length,
       devices: app.auth
         .devices(user.id)
         .map((d) => ({ id: d.id, createdAt: d.createdAt, lastSeenAt: d.lastSeenAt })),

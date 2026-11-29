@@ -7,6 +7,7 @@
  *   telegram: { connected: boolean, canReply: boolean, canRead: boolean, canDelete: boolean, chatsSeen: number },
  *   google: { available: boolean, connected: boolean, timeZone: string | null },
  *   voice: { available: boolean },
+ *   waiting: number,
  *   devices: Array<{ id: string, createdAt: number, lastSeenAt: number | null }>,
  *   prefs: { workDays: number[], workStart: string, workEnd: string, defaultCallMins: number,
  *     clock: string, showTzInReplies: boolean, hideMeetingTitles: boolean, tzOverride: string | null,
@@ -236,6 +237,20 @@ function render(s) {
     fillForms(s);
   }
   renderProgress(s);
+  renderTryIt(s);
+}
+
+/** @param {State} s */
+function renderTryIt(s) {
+  show(
+    'waiting',
+    s.waiting === 0
+      ? ''
+      : s.waiting === 1
+        ? 'A message is waiting on your glasses now. Go to step 3.'
+        : `${s.waiting} messages are waiting on your glasses now. Go to step 3.`,
+  );
+  el('day-off').hidden = s.prefs.workDays.includes(new Date().getDay());
 }
 
 /** @param {State} s */
@@ -364,6 +379,7 @@ function bindForms() {
       .then(() => {
         button.textContent = '✓ Saved';
         notify('Preferences saved. Waiting replies are being updated.');
+        void refresh();
         window.setTimeout(() => (button.textContent = label), SAVED_MS);
       })
       .catch((error) => {

@@ -14,15 +14,13 @@
       <header class="intro">
         <p class="brand">Aside</p>
         <h1>Answer Telegram mid&#8209;meeting with one tap.</h1>
-        <figure>
-          <img
-            src="/setup/card.png"
-            width="600"
-            height="312"
-            alt="Example glasses card: Ada Okafor asks for a call at 8am. Replies offered: yes with a Meet link, two other times, reply later."
-          />
-          <figcaption>What arrives on your G2. Example from the simulator.</figcaption>
-        </figure>
+        <h2 class="intro-heading">How it works</h2>
+        <ol class="flow">
+          <li>Someone messages you on Telegram.</li>
+          <li>It appears on your glasses with suggested replies.</li>
+          <li>You tap one. It is sent from your own account.</li>
+        </ol>
+        <p class="dim">This page is only for settings. You never reply from here.</p>
       </header>
 
       <main>
@@ -45,11 +43,25 @@
           </div>
 
           <section id="done" class="panel done" hidden>
-            <h2>You're set up</h2>
-            <p>
-              Open Aside on your glasses before your next meeting. To try it now, send yourself a
-              message from another Telegram account in one of the chats you chose. When the card
-              appears, tapping a reply sends it from your account.
+            <h2>Setup is finished. Now try it.</h2>
+            <p id="waiting" class="waiting" role="status" aria-live="polite" hidden></p>
+            <ol class="try">
+              <li>
+                <strong>Send yourself a message.</strong> From a second Telegram account, write in a
+                chat you chose. For example: <em>Can we jump on a call at 3pm?</em>
+              </li>
+              <li>
+                <strong>Look at your glasses.</strong> The message appears with up to three replies.
+              </li>
+              <li>
+                <strong>Pick a reply.</strong> On the G2, swipe to move and tap to send. In the
+                simulator, use the window titled <strong>Glasses Display</strong>: press
+                <kbd>Up</kbd> or <kbd>Down</kbd> to move and <kbd>Click</kbd> to send.
+              </li>
+            </ol>
+            <p id="day-off" class="callout" hidden>
+              Today is not one of your working days, so Aside will not offer times for today. To
+              test booking a call today, tick today under <strong>Preferences</strong> and save.
             </p>
           </section>
 

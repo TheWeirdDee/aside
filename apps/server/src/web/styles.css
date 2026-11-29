@@ -82,27 +82,9 @@ h2 {
   letter-spacing: 0.02em;
 }
 
-figure {
-  margin: 0;
-}
-
-figure img {
-  display: block;
-  width: 100%;
-  height: auto;
-  padding: 8px;
-  border-radius: 16px;
-  background: #000000;
-}
-
-figcaption,
 .dim {
   color: var(--dim);
   font-size: 14px;
-}
-
-figcaption {
-  margin-top: 8px;
 }
 
 main {
@@ -144,6 +126,39 @@ main {
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
+}
+
+.intro-heading {
+  font-size: 15px;
+}
+
+.flow,
+.try {
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+
+.flow li,
+.try li {
+  margin-bottom: 10px;
+}
+
+.waiting {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  font: 600 13px/1.7 inherit;
+  font-family: inherit;
 }
 
 .callout {
