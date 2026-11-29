@@ -16,6 +16,8 @@ export interface ConnectionInfo {
 
 export interface NoticeButtons {
   link?: { text: string; url: string };
+  /** A button that copies a value, for addresses Telegram will not link. */
+  copy?: { text: string; value: string };
   choices?: Array<{ text: string; data: string }>;
 }
 
@@ -138,7 +140,9 @@ export function createTelegram(api: Api): TelegramPort {
       guard(async () => {
         const row = buttons?.link
           ? [{ text: buttons.link.text, url: buttons.link.url }]
-          : buttons?.choices?.map((c) => ({ text: c.text, callback_data: c.data }));
+          : buttons?.copy
+            ? [{ text: buttons.copy.text, copy_text: { text: buttons.copy.value } }]
+            : buttons?.choices?.map((c) => ({ text: c.text, callback_data: c.data }));
         await api.sendMessage(chatId, text, {
           ...(row ? { reply_markup: { inline_keyboard: [row] } } : {}),
           // A preview fetch would spend the single-use setup link.

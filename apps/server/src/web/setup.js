@@ -78,14 +78,15 @@ function show(id, message) {
 function setState(key, ok, label) {
   const node = document.querySelector(`[data-state="${key}"]`);
   if (!node) return;
-  node.textContent = label;
+  node.textContent = ok ? `✓ ${label}` : label;
   node.setAttribute('data-ok', String(ok));
 }
 
 /** @type {State | null} */
 let state = null;
 let formsFilled = false;
-let openedStep = false;
+/** The step opened automatically, so a step the user opens stays open. */
+let openedStep = '';
 let devicesKey = '';
 
 /** @param {State} s */
@@ -121,8 +122,13 @@ function renderTelegram(s) {
 /** @param {State} s */
 function renderCalendar(s) {
   const { available, connected, timeZone } = s.google;
-  setState('calendar', connected, connected ? 'Connected' : 'Not connected');
+  setState(
+    'calendar',
+    connected,
+    connected ? 'Connected' : available ? 'Not connected' : 'Unavailable',
+  );
   const inApp = /Telegram|Instagram|FBAN|FBAV|Line\/|; wv\)/i.test(navigator.userAgent);
+  el('calendar-about').hidden = !available;
   el('calendar-unavailable').hidden = available;
   el('in-app').hidden = !(available && !connected && inApp);
   el('google-connect').hidden = !(available && !connected && !inApp);
@@ -217,22 +223,43 @@ function render(s) {
     formsFilled = true;
     fillForms(s);
   }
+  renderProgress(s);
+}
+
+/** @param {State} s */
+function renderProgress(s) {
+  // A step this server cannot offer never holds the others up.
   const steps = [
-    { id: 'step-telegram', done: s.telegram.connected && s.telegram.canReply },
-    { id: 'step-calendar', done: s.google.connected },
-    { id: 'step-glasses', done: s.devices.length > 0 },
+    {
+      id: 'step-telegram',
+      next: 'connect Telegram',
+      done: s.telegram.connected && s.telegram.canReply,
+    },
+    ...(s.google.available || s.google.connected
+      ? [{ id: 'step-calendar', next: 'connect your calendar', done: s.google.connected }]
+      : []),
+    { id: 'step-glasses', next: 'pair your glasses', done: s.devices.length > 0 },
   ];
   const next = steps.find((step) => !step.done);
-  if (!openedStep) {
-    openedStep = true;
-    if (next) /** @type {HTMLDetailsElement} */ (el(next.id)).open = true;
+  // Open the next step once, and again each time it changes.
+  if (next && next.id !== openedStep) {
+    for (const step of steps) {
+      /** @type {HTMLDetailsElement} */ (el(step.id)).open = step.id === next.id;
+    }
+  } else if (!next && openedStep !== '') {
+    for (const step of steps) /** @type {HTMLDetailsElement} */ (el(step.id)).open = false;
   }
-  show(
-    'summary',
-    next
-      ? `${steps.filter((step) => step.done).length} of ${steps.length} steps done.`
-      : 'You are set up. Open Aside on your glasses before your next meeting, then send yourself a test message from another account.',
+  openedStep = next?.id ?? '';
+  el('meter').replaceChildren(
+    ...steps.map((step) => {
+      const segment = document.createElement('span');
+      segment.dataset.done = String(step.done);
+      return segment;
+    }),
   );
+  el('done').hidden = next !== undefined;
+  const count = steps.filter((step) => step.done).length;
+  show('summary', next ? `Next: ${next.next} (${count} of ${steps.length} done)` : 'All done');
 }
 
 function signedOut() {

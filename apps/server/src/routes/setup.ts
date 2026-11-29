@@ -38,6 +38,7 @@ export function setupRoutes(app: AppContext): Hono {
     html: asset('setup.html'),
     js: asset('setup.js'),
     css: asset('styles.css'),
+    card: new Uint8Array(readFileSync(new URL('../web/card.png', import.meta.url))),
   };
 
   root.get('/', (c) => c.redirect('/setup'));
@@ -68,6 +69,8 @@ export function setupRoutes(app: AppContext): Hono {
   root.get('/setup/styles.css', (c) =>
     c.body(files.css, 200, { 'Content-Type': 'text/css; charset=utf-8' }),
   );
+
+  root.get('/setup/card.png', (c) => c.body(files.card, 200, { 'Content-Type': 'image/png' }));
 
   const session = createMiddleware<Env>(async (c, next) => {
     const id = getCookie(c, SESSION_COOKIE);

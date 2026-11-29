@@ -353,3 +353,22 @@ describe('queue timing', () => {
     expect(during.status.line).toBe('BUSY TILL 2:30pm · 1 WAITING · Partner call');
   });
 });
+
+describe('setup link on a local server', () => {
+  it('offers a copy button, since Telegram cannot link to localhost', async () => {
+    const calls: Array<Record<string, unknown>> = [];
+    const api = new Api('1:token');
+    api.config.use(async (_prev, _method, payload) => {
+      calls.push(payload);
+      return { ok: true, result: { message_id: 1 } } as never;
+    });
+    await createTelegram(api).notify(1, 'text', {
+      copy: { text: 'Copy setup link', value: 'http://localhost:8787/setup?t=x' },
+    });
+    expect(calls[0]?.reply_markup).toEqual({
+      inline_keyboard: [
+        [{ text: 'Copy setup link', copy_text: { text: 'http://localhost:8787/setup?t=x' } }],
+      ],
+    });
+  });
+});

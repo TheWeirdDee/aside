@@ -12,24 +12,35 @@ export const BOT_COMMANDS = [
   { command: 'delete', description: 'Delete your data' },
 ];
 
-const INTRO = `Aside shows Telegram messages from chats you choose on your Even G2, with replies that know your calendar. Nothing is sent unless you tap.
+const INTRO = `Answer Telegram from your Even G2 glasses. Nothing is sent unless you tap.
 
-It needs: the chats you select in Telegram Business, permission to reply (and optionally to mark read and delete its own messages), and calendar access to read free/busy and create events.
+Aside sees only the chats you choose. It needs permission to reply (mark read and unsend are optional) and reads your calendar to suggest times.
 
-Message text is deleted within 24 hours. Use /delete to remove everything.`;
+Message text is deleted within 24 hours. /delete removes everything.`;
 
 async function sendSetupLink(app: AppContext, user: User, chatId: number, intro: boolean) {
   const token = app.auth.createSetupToken(user.id, app.now());
   const url = `${app.config.origin}/setup?t=${token}`;
-  const lead = intro ? `${INTRO}\n\n` : '';
+  const lead = intro
+    ? `${INTRO}
+
+`
+    : '';
   const expiry = 'The link works once and expires in 15 minutes.';
   // Telegram only accepts public https links on buttons.
   if (app.config.origin.startsWith('https://')) {
-    await app.telegram.notify(chatId, `${lead}${expiry}`, { link: { text: 'Set up', url } });
+    await app.telegram.notify(chatId, `${lead}${expiry}`, {
+      link: { text: 'Set up Aside', url },
+    });
   } else {
     await app.telegram.notify(
       chatId,
-      `${lead}Open on the computer running Aside:\n${url}\n\n${expiry}`,
+      `${lead}Aside is running on your computer, so Telegram cannot link to it. Copy this address into that computer's browser:
+
+${url}
+
+${expiry}`,
+      { copy: { text: 'Copy setup link', value: url } },
     );
   }
 }
