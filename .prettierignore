@@ -1,0 +1,7 @@
+node_modules
+dist
+evidence
+private
+package-lock.json
+ASIDE_PRD.md
+docs/screens

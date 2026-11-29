@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses commits containing secrets or private files. Enable with:
+#   git config core.hooksPath .githooks
+exec node scripts/check-secrets.ts --staged
